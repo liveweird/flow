@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: flow-api
-  version: 1.57.3
+  version: 1.58.0
   description: |
     JWT-authenticated REST API for Flow — a developer-intelligence tool that reads Jira Cloud, stores the raw data
     incrementally and derives flow metrics (cycle and lead time, throughput, WIP, flow efficiency, work-item age),
@@ -10,8 +10,8 @@ info:
 
     Authorization model: every user is implicitly a regular user; additional global roles (`ADMIN`) are carried as
     the `roles` array and only ever ADD privileges on top of that baseline. Every operation requires a bearer
-    access token except the seven that declare `security: []` (`/login`, `/login/mfa`, `/refresh`, `/password-reset`,
-    `/password-reset/confirm` and the two probes). Beyond that each operation states its own rule: user management (`/flow-users`, apart from
+    access token unless the operation declares `security: []`, as the sign-in, refresh, password reset and probe
+    endpoints do. Beyond that each operation states its own rule: user management (`/flow-users`, apart from
     reading or changing one's own record where noted), the data sources and their sync jobs, the metrics settings and
     the writes on teams, memberships and holidays are `ADMIN` only; reading teams, memberships, holidays, capacity and
     every report is open to any authenticated user; a team's manager may also edit that team's capacity and sprint
@@ -41,7 +41,7 @@ tags:
   - name: health
     description: Public liveness and readiness probes; they disclose nothing but a status.
   - name: auth
-    description: Login (with the optional email second factor), token refresh, logout and the self-service password reset.
+    description: Password sign-in with optional email MFA, opt-in Okta sign-in, token refresh, logout and self-service password reset.
   - name: flow-users
     description: Flow's own login accounts - ADMIN-managed CRUD, per-user feature flags, language and password change (the Jira people are under `metrics`).
   - name: teams
@@ -155,6 +155,85 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemDetail' }
 
+  /api/v1/login/options:
+    get:
+      tags: [auth]
+      operationId: loginOptions
+      summary: Read the available sign-in options
+      security: []
+      responses:
+        '200':
+          description: The configured identity provider, or null when SSO is disabled
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginOptionsResponse' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/v1/login/sso/start:
+    get:
+      tags: [auth]
+      operationId: startSsoLogin
+      summary: Start an SSO sign-in in the browser
+      description: >
+        Sets a browser-bound attempt cookie and redirects to the identity provider.
+        On failure, including rate limiting, the browser returns to the sign-in page.
+      security: []
+      responses:
+        '302': { $ref: '#/components/responses/SsoRedirect' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/v1/login/sso/callback:
+    get:
+      tags: [auth]
+      operationId: completeSsoLogin
+      summary: Receive the provider's sign-in result
+      description: >
+        A validated application identity yields a browser-bound, single-use handoff code in the redirect fragment.
+        On failure, including rate limiting, the browser returns to the sign-in page.
+      security: []
+      parameters:
+        - in: query
+          name: code
+          description: The identity provider's authorization code on success.
+          schema: { type: string }
+        - in: query
+          name: state
+          description: The state generated when the browser started sign-in.
+          schema: { type: string }
+        - in: query
+          name: error
+          description: The provider's error identifier on refusal.
+          schema: { type: string }
+      responses:
+        '302': { $ref: '#/components/responses/SsoRedirect' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
+  /api/v1/login/sso/exchange:
+    post:
+      tags: [auth]
+      operationId: exchangeSsoCode
+      summary: Exchange an SSO handoff for Flow tokens
+      description: >
+        The browser that started sign-in submits its single-use handoff code. Flow checks the account is still eligible.
+        The start, callback and exchange share one per-IP bucket, by default 30/min in production and 1000/min in development.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SsoExchangeRequest' }
+      responses:
+        '200':
+          description: A Flow access and refresh token pair
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalServerError' }
   /api/v1/login/mfa:
     post:
       tags: [auth]
@@ -4815,6 +4894,12 @@ components:
       schema: { type: string }
 
   responses:
+    SsoRedirect:
+      description: Navigate to the provider or return to Flow's sign-in page
+      headers:
+        Location:
+          required: true
+          schema: { type: string }
     UnsupportedMediaType:
       description: Request body must use application/json. A missing body or Content-Type remains a 400.
       content:
@@ -4890,6 +4975,26 @@ components:
           schema: { $ref: '#/components/schemas/ProblemDetail' }
 
   schemas:
+    LoginOptionsResponse:
+      type: object
+      required: [sso]
+      properties:
+        sso:
+          type: object
+          nullable: true
+          required: [label]
+          properties:
+            label: { type: string }
+    SsoExchangeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 43
+          maxLength: 43
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          description: Single-use browser handoff.
     HealthResponse:
       type: object
       required: [status]
@@ -5065,6 +5170,12 @@ components:
         roles:
           type: array
           items: { $ref: '#/components/schemas/FlowUserRole' }
+        ssoAllowed:
+          type: boolean
+          description: >
+            Explicit administrator approval of Okta sign-in for the current email.
+            Omit to keep the current approval on an otherwise eligible account.
+            An email change, administrator role or enabled email MFA clears approval.
 
     FlowUserResponse:
       type: object
@@ -5083,6 +5194,9 @@ components:
           description: Per-user feature flags — the admin-disabled set; empty = full access.
         language:
           $ref: '#/components/schemas/Language'
+        ssoAllowed:
+          type: boolean
+          description: Whether an administrator has approved this account for Okta sign-in. Omitted means false.
 
     FlowUserPage:
       type: object

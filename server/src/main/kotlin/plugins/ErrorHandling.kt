@@ -1,6 +1,11 @@
 package ch.nokillswit.plugins
 
 import ch.nokillswit.audit.audit
+import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
+import ch.nokillswit.auth.sso.SSO_ERROR_FAILED
+import ch.nokillswit.auth.sso.SSO_START_PATH
+import ch.nokillswit.auth.sso.isSsoPath
+import ch.nokillswit.auth.sso.ssoErrorLocation
 import ch.nokillswit.authz.ConflictException
 import ch.nokillswit.authz.ForbiddenException
 import ch.nokillswit.authz.NotFoundException
@@ -22,6 +27,8 @@ import io.ktor.server.plugins.PayloadTooLargeException
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.request.path
 import io.ktor.server.response.respond
+import io.ktor.server.response.header
+import io.ktor.server.response.respondRedirect
 import io.r2dbc.spi.R2dbcException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -246,7 +253,15 @@ fun Application.configureErrorHandling() {
                 )
                 audit("rate_limit.exceeded", *(fields + who))
             }
-            call.respondProblem(status, "Rate limit exceeded — retry later")
+            val path = call.request.path()
+            if (bucket == RateLimits.SSO && (isSsoPath(path, SSO_CALLBACK_PATH) || isSsoPath(path, SSO_START_PATH))) {
+                // This is a browser navigation. Return to the login page and replace the URL
+                // holding the provider's short-lived authorization code and state.
+                call.response.header(HttpHeaders.CacheControl, "no-store")
+                call.respondRedirect(ssoErrorLocation(SSO_ERROR_FAILED))
+            } else {
+                call.respondProblem(status, "Rate limit exceeded — retry later")
+            }
         }
         // Routing's wrong-method-on-an-existing-path rejection is a bodiless 405; give it the
         // RFC 7807 body every other error carries (MT-004; API-ERR-001). No `Allow` header —

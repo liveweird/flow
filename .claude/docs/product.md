@@ -42,7 +42,8 @@ implementation rather than designing a new one.
   *shape*, not its GraphQL specifics.
 - **Lettuce** (`~/Sources/lettuce`) — `@mantine/charts` + `recharts` for the flow-metrics
   dashboards; its WireMock teams-stub pattern for integration-testing an external API
-  client without hitting the real service.
+  client without hitting the real service. Its Okta OIDC protocol and browser handoff are
+  the basis for Flow's sign-in for existing, administrator-approved accounts (v1.58.0).
 - **Toadie** (`~/Sources/toadie`) — the `UrlFetch` SSRF guard (public-host validation before any
   server-initiated outbound call) — forward guidance for the Jira client from v0.2.0; see
   `.claude/docs/security.md`.

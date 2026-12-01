@@ -11,7 +11,15 @@ const ROLES_KEY = "flow.auth.roles";
 
 type FetchMock = ReturnType<typeof vi.fn>;
 
-const STORED_USER = { id: 7, name: "Bob Basic", email: "bob@example.com", roles: [] as string[] };
+const STORED_USER = {
+  id: 7,
+  name: "Bob Basic",
+  email: "bob@example.com",
+  roles: [] as string[],
+  disabledFeatures: ["MFA"],
+  language: "en",
+  ssoAllowed: false,
+};
 
 function PathProbe() {
   const location = useLocation();
@@ -112,6 +120,58 @@ describe("EditFlowUser page", () => {
     expect(putUrls).toEqual(["/api/v1/flow-users/7", "/api/v1/flow-users/7/language"]);
     const langCall = mockFetch.mock.calls.find(([url]) => url === "/api/v1/flow-users/7/language");
     expect(JSON.parse((langCall![1] as RequestInit).body as string)).toEqual({ language: "pl" });
+  });
+
+  test("an eligible regular account can be approved for SSO in the existing update", async () => {
+    mockGetAndPut(mockFetch);
+    const user = userEvent.setup();
+    renderEdit();
+
+    const approval = await screen.findByRole("checkbox", { name: "Allow single sign-on" });
+    await user.click(approval);
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+    await waitFor(() => expect(screen.getByTestId("probe")).toHaveTextContent("/flow-users"));
+    const putCall = mockFetch.mock.calls.find(
+      ([url, init]) => (init as RequestInit | undefined)?.method === "PUT" && url === "/api/v1/flow-users/7",
+    );
+    expect(JSON.parse((putCall![1] as RequestInit).body as string)).toMatchObject({ ssoAllowed: true });
+  });
+
+  test("an unchanged SSO approval is omitted from the update", async () => {
+    mockGetAndPut(mockFetch);
+    const user = userEvent.setup();
+    renderEdit();
+    await screen.findByRole("checkbox", { name: "Allow single sign-on" });
+    await user.click(screen.getByRole("button", { name: /^save$/i }));
+
+    await waitFor(() => expect(screen.getByTestId("probe")).toHaveTextContent("/flow-users"));
+    const putCall = mockFetch.mock.calls.find(
+      ([url, init]) => (init as RequestInit | undefined)?.method === "PUT" && url === "/api/v1/flow-users/7",
+    );
+    expect(JSON.parse((putCall![1] as RequestInit).body as string)).not.toHaveProperty("ssoAllowed");
+  });
+
+  test("SSO approval is hidden for administrators and accounts with email MFA", async () => {
+    mockFetch.mockResolvedValueOnce(jsonResponse(200, {
+      ...STORED_USER,
+      roles: ["ADMIN"],
+      disabledFeatures: [],
+    }));
+    renderEdit();
+    await screen.findByDisplayValue("Bob Basic");
+    expect(screen.queryByRole("checkbox", { name: "Allow single sign-on" })).not.toBeInTheDocument();
+  });
+
+  test("a changed email must be saved before SSO can be approved", async () => {
+    mockGetAndPut(mockFetch);
+    const user = userEvent.setup();
+    renderEdit();
+    const email = await screen.findByLabelText(/^email( \*)?$/i);
+    await user.clear(email);
+    await user.type(email, "new@example.com");
+    expect(screen.getByRole("checkbox", { name: "Allow single sign-on" })).toBeDisabled();
+    expect(screen.getByText(/Save the new email before allowing single sign-on/i)).toBeInTheDocument();
   });
 
   test("a last-administrator 409 shows its dedicated message", async () => {

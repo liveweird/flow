@@ -35,6 +35,9 @@
   "onboardingEmailBody": "Hi {{name}},\n\nyour Flow account is ready at {{url}}.\n\nSign in with this email address and the password: {{password}}\n\nPlease change the password after your first sign-in (Change password in the sidebar).",
   "adminCheckbox": "Administrator",
   "adminCheckboxHint": "May manage Flow users and reset passwords.",
+  "ssoAllowed": "Allow single sign-on",
+  "ssoAllowedHint": "Allows this existing regular account to link to a verified matching identity from the configured provider. Password sign-in remains available.",
+  "ssoSaveEmailFirst": "Save the new email before allowing single sign-on for it.",
   "languageHint": "Applies to the app after their next sign-in and to every email sent to them.",
   "emailAlreadyInUse": "This email is already used by another account.",
   "validation": {

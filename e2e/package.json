@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "test:sso": "node scripts/run-sso.mjs",
     "test:setup": "node --test scripts/stack.test.ts",
     "test:headed": "playwright test --headed",
     "test:ui": "playwright test --ui",

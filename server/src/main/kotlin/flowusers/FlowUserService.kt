@@ -5,6 +5,7 @@ import ch.nokillswit.infra.paging.PageRequest
 import ch.nokillswit.infra.paging.applyPaging
 import ch.nokillswit.infra.validation.canonicalEmail
 import io.ktor.util.AttributeKey
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.toList
 import ch.nokillswit.infra.db.SoftDeletable
@@ -61,6 +62,10 @@ class FlowUserService(private val database: R2dbcDatabase) {
         // Per-user language (V1): sign-in UI language + the language of every email sent
         // to the user. No CHECK — SUPPORTED_LANGUAGES is the whitelist.
         val language = varchar("language", length = 10).default("en")
+        val ssoApprovedEmail = varchar("sso_approved_email", length = 254).nullable()
+        val ssoIssuer = varchar("sso_issuer", length = 512).nullable()
+        val ssoSubject = varchar("sso_subject", length = 255).nullable()
+        val ssoRevision = long("sso_revision").default(0)
     }
 
     // Per-user feature flags (V5) — the DISABLED set; no row = enabled.
@@ -145,29 +150,34 @@ class FlowUserService(private val database: R2dbcDatabase) {
             FlowUserListResult(items = items, total = total)
         }
 
-    /**
-     * Wholesale-replace the user's disabled-feature set (V5). Returns 1, or 0 when the id is
-     * unknown or soft-deleted (the route 404s). Idempotent — a same-set re-PUT is a no-op
-     * replace, not a transition.
-     */
-    suspend fun setDisabledFeatures(id: UInt, features: Set<Feature>): Int = suspendTransaction(database) {
-        val exists = FlowUsers.select(FlowUsers.id)
-            .where { (FlowUsers.id eq id) and FlowUsers.active() }
-            .toList()
-            .isNotEmpty()
-        if (!exists) return@suspendTransaction 0
-        UserDisabledFeatures.deleteWhere { UserDisabledFeatures.userId eq id }
-        features.forEach { f ->
-            UserDisabledFeatures.insert {
-                it[userId] = id
-                it[feature] = f.name
+    data class FeatureUpdate(val previous: Set<Feature>, val revokedSsoApproval: Boolean)
+
+    /** Replace the disabled-feature set under the account lock. A missing or deleted account returns null. */
+    suspend fun setDisabledFeatures(id: UInt, features: Set<Feature>): FeatureUpdate? = suspendTransaction(database) {
+        val user = lockActiveUser(id) ?: return@suspendTransaction null
+        val previous = featuresOf(id)
+        val revokeApproval = Feature.MFA !in features && user[FlowUsers.ssoApprovedEmail] != null
+        if (revokeApproval) {
+            FlowUsers.update({ FlowUsers.id eq id }) {
+                it[ssoApprovedEmail] = null
+                it[ssoRevision] = FlowUsers.ssoRevision + 1
             }
         }
-        1
+        if (previous != features) {
+            UserDisabledFeatures.deleteWhere { UserDisabledFeatures.userId eq id }
+            features.forEach { f ->
+                UserDisabledFeatures.insert {
+                    it[userId] = id
+                    it[feature] = f.name
+                }
+            }
+        }
+        FeatureUpdate(previous, revokeApproval)
     }
 
     /** Outcome of a last-admin-guarded mutation (see [updateGuarded]/[deleteGuarded]). */
     enum class GuardedMutation { DONE, NOT_FOUND, LAST_ADMIN }
+    data class UserUpdate(val result: GuardedMutation, val ssoApprovalChangedTo: Boolean? = null)
 
     /**
      * Updates the identity fields + role inside ONE transaction with the last-admin check —
@@ -176,29 +186,46 @@ class FlowUserService(private val database: R2dbcDatabase) {
      * cannot both observe "two admins left" and demote both — the read-then-count-then-update
      * split across separate transactions was a TOCTOU.
      */
-    suspend fun updateGuarded(id: UInt, name: String, email: String, role: FlowUserRole): GuardedMutation =
+    suspend fun updateGuarded(id: UInt, name: String, email: String, role: FlowUserRole, approval: Boolean? = null): UserUpdate =
         suspendTransaction(database) {
             validateNameAndEmail(name, email) // re-checked service-side so direct callers stay guarded
-            val existingRole = activeRole(id) ?: return@suspendTransaction GuardedMutation.NOT_FOUND
-            if (existingRole == FlowUserRole.ADMIN && role != FlowUserRole.ADMIN && lockedActiveAdminCount() <= 1) {
-                return@suspendTransaction GuardedMutation.LAST_ADMIN
+            // Take the ordered admin locks BEFORE the target row, just as deletion does.
+            val adminCount = if (role != FlowUserRole.ADMIN) lockedActiveAdminCount() else Int.MAX_VALUE
+            val existing = lockActiveUser(id) ?: return@suspendTransaction UserUpdate(GuardedMutation.NOT_FOUND)
+            if (existing[FlowUsers.role] == FlowUserRole.ADMIN.name && adminCount <= 1) {
+                return@suspendTransaction UserUpdate(GuardedMutation.LAST_ADMIN)
             }
-            val rows = FlowUsers.update({ (FlowUsers.id eq id) and FlowUsers.active() }) {
+            val address = canonicalEmail(email)
+            val approvedEmail = existing[FlowUsers.ssoApprovedEmail]
+            val oldApproval = approvedEmail == existing[FlowUsers.email]
+            val newApproval = (approval ?: oldApproval) && address == existing[FlowUsers.email] && role == FlowUserRole.USER &&
+                existing[FlowUsers.role] == FlowUserRole.USER.name && Feature.MFA in featuresOf(id)
+            val newApprovedEmail = address.takeIf { newApproval }
+            FlowUsers.update({ FlowUsers.id eq id }) {
                 it[FlowUsers.name] = name
-                // Canonical identity, folded here too (defense-in-depth like findWithIdByEmail).
-                it[FlowUsers.email] = canonicalEmail(email)
+                it[FlowUsers.email] = address
                 it[FlowUsers.role] = role.name
+                if (approvedEmail != newApprovedEmail) {
+                    it[ssoApprovedEmail] = newApprovedEmail
+                    it[ssoRevision] = FlowUsers.ssoRevision + 1
+                }
             }
-            if (rows == 0) GuardedMutation.NOT_FOUND else GuardedMutation.DONE
+            UserUpdate(GuardedMutation.DONE, newApproval.takeIf { it != oldApproval })
         }
+
+    private suspend fun lockActiveUser(id: UInt): ResultRow? = FlowUsers.selectAll()
+        .where { (FlowUsers.id eq id) and FlowUsers.active() }
+        .forUpdate()
+        .firstOrNull()
 
     /**
      * Soft delete with the last-admin check in the SAME transaction (see [updateGuarded]):
      * blocks login, refresh rejects `user_gone`, the V1 partial index frees the email.
      */
     suspend fun deleteGuarded(id: UInt): GuardedMutation = suspendTransaction(database) {
-        val existingRole = activeRole(id) ?: return@suspendTransaction GuardedMutation.NOT_FOUND
-        if (existingRole == FlowUserRole.ADMIN && lockedActiveAdminCount() <= 1) {
+        val adminCount = lockedActiveAdminCount()
+        val user = lockActiveUser(id) ?: return@suspendTransaction GuardedMutation.NOT_FOUND
+        if (user[FlowUsers.role] == FlowUserRole.ADMIN.name && adminCount <= 1) {
             return@suspendTransaction GuardedMutation.LAST_ADMIN
         }
         val rows = FlowUsers.update({ (FlowUsers.id eq id) and FlowUsers.active() }) {
@@ -213,19 +240,13 @@ class FlowUserService(private val database: R2dbcDatabase) {
         FlowUsers.selectAll().where { (FlowUsers.role eq FlowUserRole.ADMIN.name) and FlowUsers.active() }.count()
     }
 
-    private suspend fun activeRole(id: UInt): FlowUserRole? =
-        FlowUsers.select(FlowUsers.role)
-            .where { (FlowUsers.id eq id) and FlowUsers.active() }
-            .toList()
-            .singleOrNull()
-            ?.let { FlowUserRole.valueOf(it[FlowUsers.role]) }
-
     // FOR UPDATE on the active-admin rows serializes concurrent admin mutations: the second
     // transaction blocks on the first's locks and re-evaluates the predicate after its commit,
     // so a demoted/deleted row no longer counts. Admins are few — counting in memory is fine.
     private suspend fun lockedActiveAdminCount(): Int =
         FlowUsers.selectAll()
             .where { (FlowUsers.role eq FlowUserRole.ADMIN.name) and FlowUsers.active() }
+            .orderBy(FlowUsers.id)
             .forUpdate()
             .toList()
             .size
@@ -287,6 +308,8 @@ class FlowUserService(private val database: R2dbcDatabase) {
         passwordChangedAt = this[FlowUsers.passwordChangedAt],
         credentialRevision = this[FlowUsers.credentialRevision],
         language = this[FlowUsers.language],
+        ssoAllowed = this[FlowUsers.ssoApprovedEmail] == this[FlowUsers.email],
+        ssoRevision = this[FlowUsers.ssoRevision],
     )
 }
 

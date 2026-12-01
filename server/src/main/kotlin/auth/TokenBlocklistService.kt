@@ -1,7 +1,9 @@
 package ch.nokillswit.auth
 
+import ch.nokillswit.flowusers.Feature
 import ch.nokillswit.flowusers.FlowUserRole
 import ch.nokillswit.flowusers.FlowUserService.FlowUsers
+import ch.nokillswit.flowusers.FlowUserService.UserDisabledFeatures
 import ch.nokillswit.flowusers.asAdditionalRoles
 import io.ktor.util.AttributeKey
 import kotlinx.coroutines.flow.firstOrNull
@@ -54,6 +56,9 @@ enum class AccessVerdict {
 
     /** The account's role was changed since the token was issued. */
     ROLES_CHANGED,
+
+    /** The account's approval, SSO revision or eligibility no longer matches an SSO session. */
+    SSO_INELIGIBLE,
 }
 
 class TokenBlocklistService(
@@ -133,10 +138,25 @@ class TokenBlocklistService(
      * [credentialRevision] -> [AccessVerdict.CREDENTIAL_CHANGED], other [roles] (the token's additional-roles claim
      * against the stored role) -> [AccessVerdict.ROLES_CHANGED].
      */
-    suspend fun accessVerdict(jti: String, userId: UInt, credentialRevision: Long, roles: Set<String>): AccessVerdict =
+    suspend fun accessVerdict(
+        jti: String,
+        userId: UInt,
+        credentialRevision: Long,
+        roles: Set<String>,
+        ssoRevision: Long? = null,
+    ): AccessVerdict =
         suspendTransaction(database) {
             val revoked = exists(RevokedTokens.select(RevokedTokens.jti).where { RevokedTokens.jti eq jti }).alias("revoked")
-            val row = FlowUsers.select(FlowUsers.role, FlowUsers.credentialRevision, FlowUsers.markedAsDeleted, revoked)
+            val ssoLive = ssoRevision?.let { revision ->
+                val mfaDisabled = exists(UserDisabledFeatures.select(UserDisabledFeatures.userId).where {
+                    (UserDisabledFeatures.userId eq FlowUsers.id) and (UserDisabledFeatures.feature eq Feature.MFA.name)
+                })
+                (FlowUsers.ssoApprovedEmail.isNotNull() and (FlowUsers.ssoApprovedEmail eq FlowUsers.email) and
+                    (FlowUsers.ssoRevision eq revision) and
+                    (FlowUsers.role eq FlowUserRole.USER.name) and mfaDisabled).alias("sso_live")
+            }
+            val columns = listOf(FlowUsers.role, FlowUsers.credentialRevision, FlowUsers.markedAsDeleted, revoked) + listOfNotNull(ssoLive)
+            val row = FlowUsers.select(columns)
                 .where { FlowUsers.id eq userId }
                 .firstOrNull()
             when {
@@ -144,6 +164,7 @@ class TokenBlocklistService(
                 row[revoked] -> AccessVerdict.REVOKED
                 row[FlowUsers.credentialRevision] != credentialRevision -> AccessVerdict.CREDENTIAL_CHANGED
                 row[FlowUsers.role].storedRoleNames() != roles -> AccessVerdict.ROLES_CHANGED
+                ssoLive != null && !row[ssoLive] -> AccessVerdict.SSO_INELIGIBLE
                 else -> AccessVerdict.LIVE
             }
         }

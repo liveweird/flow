@@ -56,6 +56,13 @@ internal fun validatePassword(password: String) {
 /** Audit format for a roles/features set: comma-joined sorted names, "" = empty set. */
 private fun <T : Enum<T>> Set<T>.joinedNames(): String = map { it.name }.sorted().joinToString(",")
 
+private fun auditSsoApproval(byUserId: UInt, targetUserId: UInt, approved: Boolean) {
+    audit(
+        "user.sso_approval_changed", "byUserId" to byUserId.toLong(),
+        "targetUserId" to targetUserId.toLong(), "allowed" to approved,
+    )
+}
+
 /**
  * Name and email are identity/security-relevant (email is the login identifier); the
  * `user.updated` event carries deltas only for the fields that actually changed — and is
@@ -209,11 +216,15 @@ private fun Route.flowUserReadUpdateDelete(userService: FlowUserService) {
         ) {
             throw ConflictException("The last administrator cannot be demoted")
         }
-        when (userService.updateGuarded(route.id, name, email, requestedRole)) {
+        val update = userService.updateGuarded(route.id, name, email, requestedRole, req.ssoAllowed)
+        when (update.result) {
             FlowUserService.GuardedMutation.NOT_FOUND -> throw NotFoundException("User not found")
             FlowUserService.GuardedMutation.LAST_ADMIN ->
                 throw ConflictException("The last administrator cannot be demoted")
             FlowUserService.GuardedMutation.DONE -> Unit
+        }
+        update.ssoApprovalChangedTo?.let { approved ->
+            auditSsoApproval(caller.userId, route.id, approved)
         }
         auditUserUpdated(caller.userId, route.id, existing, name = name, email = email)
         if (requestedRole != existing.role) {
@@ -295,18 +306,16 @@ private fun Route.flowUserFeaturesAndLanguage(userService: FlowUserService) {
         // decoding -> BadRequestException -> 400.
         requireAdmin(caller)
         val req = call.receive<FlowUserFeaturesUpdateRequest>()
-        val existing = userService.read(route.parent.id).orNotFound("User")
         val requested = req.disabledFeatures.toSet()
-        if (userService.setDisabledFeatures(route.parent.id, requested) == 0) {
-            throw NotFoundException("User not found")
-        }
-        if (requested != existing.disabledFeatures) {
+        val update = userService.setDisabledFeatures(route.parent.id, requested).orNotFound("User")
+        if (update.revokedSsoApproval) auditSsoApproval(caller.userId, route.parent.id, approved = false)
+        if (requested != update.previous) {
             audit(
                 "user.features_changed",
                 "byUserId" to caller.userId.toLong(),
                 "targetUserId" to route.parent.id.toLong(),
                 // Named like user.updated's nameFrom/nameTo (the audit convention).
-                "featuresFrom" to existing.disabledFeatures.joinedNames(),
+                "featuresFrom" to update.previous.joinedNames(),
                 "featuresTo" to requested.joinedNames(),
             )
         }

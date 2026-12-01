@@ -48,6 +48,8 @@ data class FlowUser(
     // of every email sent to the user. Set at create; never client-settable via the
     // whole-user PUT — changed only by PUT /flow-users/{id}/language (target user or ADMIN).
     val language: String = "en",
+    val ssoAllowed: Boolean = false,
+    val ssoRevision: Long = 0,
 ) {
     // The bcrypt hash is a credential in its own right (offline cracking), so it never renders.
     override fun toString(): String =
@@ -58,6 +60,9 @@ data class FlowUser(
     /** The wire/claim shape: additional roles only — empty for a regular user. */
     val additionalRoles: Set<FlowUserRole>
         get() = role.asAdditionalRoles()
+
+    internal val canUseSso: Boolean
+        get() = ssoAllowed && role == FlowUserRole.USER && Feature.MFA in disabledFeatures
 }
 
 /** The wire/audit shape of one stored role: additional roles only — empty for the baseline. */
@@ -85,6 +90,7 @@ data class FlowUserUpdateRequest(
     val name: String,
     val email: String,
     val roles: List<FlowUserRole>,
+    val ssoAllowed: Boolean? = null,
 )
 
 @Serializable
@@ -98,6 +104,7 @@ data class FlowUserResponse(
     val disabledFeatures: List<Feature>,
     /** The stored per-user language (V1) — the ONE synced language (UI + emails). */
     val language: String,
+    val ssoAllowed: Boolean = false,
 )
 
 fun FlowUser.toResponse(id: UInt) = FlowUserResponse(
@@ -107,6 +114,7 @@ fun FlowUser.toResponse(id: UInt) = FlowUserResponse(
     roles = additionalRoles.sortedBy { it.name },
     disabledFeatures = disabledFeatures.sortedBy { it.name },
     language = language,
+    ssoAllowed = ssoAllowed,
 )
 
 /** Body of PUT /flow-users/{id}/language (target user or ADMIN — the switcher's save). */

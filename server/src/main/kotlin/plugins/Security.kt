@@ -2,14 +2,17 @@ package ch.nokillswit.plugins
 
 import ch.nokillswit.audit.audit
 import ch.nokillswit.auth.AccessVerdict
+import ch.nokillswit.auth.FlowJwtVerifiers
+import ch.nokillswit.auth.SsoProviderHashKey
 import ch.nokillswit.auth.TOKEN_TYPE_ACCESS
 import ch.nokillswit.auth.TokenBlocklistServiceKey
+import ch.nokillswit.auth.isSsoToken
+import ch.nokillswit.auth.ssoSession
 import ch.nokillswit.auth.strictLongClaim
 import ch.nokillswit.infra.catchingFailures
 import ch.nokillswit.infra.config.requireConfigLong
 import ch.nokillswit.infra.maskedSecret
 import com.auth0.jwt.JWT
-import com.auth0.jwt.algorithms.Algorithm
 import com.auth0.jwt.exceptions.JWTDecodeException
 import com.auth0.jwt.interfaces.DecodedJWT
 import io.ktor.http.auth.HttpAuthHeader
@@ -105,15 +108,11 @@ fun Application.configureSecurity() {
     }
     attributes.put(JwtConfigKey, jwtConfig)
     attributes.put(AccessRejectionAuditKey, RateLimitAuditThrottle())
+    val accessVerifiers = FlowJwtVerifiers(jwtConfig)
     authentication {
         jwt {
             realm = jwtConfig.realm
-            verifier(
-                JWT.require(Algorithm.HMAC256(jwtConfig.secret))
-                    .withAudience(jwtConfig.audience)
-                    .withIssuer(jwtConfig.issuer)
-                    .build()
-            )
+            verifier { header: HttpAuthHeader -> (header as? HttpAuthHeader.Single)?.blob?.let(accessVerifiers::forToken) }
             validate { credential -> accessPrincipal(credential, jwtConfig) }
             // The challenge runs outside StatusPages, so emit the RFC 7807 body here too.
             challenge { _, _ ->
@@ -153,9 +152,15 @@ private suspend fun ApplicationCall.accessPrincipal(credential: JWTCredential, j
     val revision = token.strictLongClaim("credentialRevision")?.takeIf { it >= 0 }
     val roles = payload.getClaim("roles").asList(String::class.java)?.toSet()
     if (userId == null || revision == null || roles == null) return reject("malformed", userId)
+    val ssoRevision = if (token.isSsoToken()) {
+        token.ssoSession(application.attributes.getOrNull(SsoProviderHashKey))?.revision
+            ?: return reject("sso_ineligible", userId)
+    } else {
+        null
+    }
     // A cancelled call (client gone) mid-lookup unwinds - catchingFailures never swallows cancellation.
     val blocklist = application.attributes[TokenBlocklistServiceKey]
-    val verdict = catchingFailures({ blocklist.accessVerdict(jti, userId.toUInt(), revision, roles) }) { cause ->
+    val verdict = catchingFailures({ blocklist.accessVerdict(jti, userId.toUInt(), revision, roles, ssoRevision) }) { cause ->
         // The lookup itself failed (database unreachable, pool acquire timeout) - an outage, not an invalid token. Ktor's
         // JWT provider turns ANY throw out of validate into a plain challenge, so the cause is stashed on the call for
         // the challenge to answer with the catch-all's 500 instead of a 401 (which the SPA reads as session expiry).

@@ -692,6 +692,40 @@ contrib extension trusted since PG13: `CREATE EXTENSION IF NOT EXISTS` needs onl
 database, no superuser — see `.claude/docs/persistence.md`'s "The `metrics` schema — configuration
 (V15)".
 
+### Okta sign-in (OIDC)
+
+`SSO_ENABLED=false` is the default. The web and all roles return the login options publicly
+and return 404 on the SSO flow paths when disabled. Enabled configurations require a
+valid issuer, callback, client ID and secret. Production uses HTTPS and a Secure, HttpOnly,
+SameSite=Lax `__Host-flow_sso` attempt cookie. The cookie expires in ten minutes.
+
+`auth/sso/` ports the authorization code flow from Lettuce. The verifier checks the issuer,
+signature and key, audience, nonce, timestamps, subject, and verified email. S256 PKCE binds the
+provider code to the browser attempt. Discovery, JWKS and token exchange use the configured
+issuer origin and a bounded guarded client. PostgreSQL rejects reused states and records
+hashed, 60-second handoffs. The signed cookie, provider fingerprint and browser binding must
+match to consume a handoff. The browser removes the handoff fragment before exchanging the
+code for Flow tokens. Flow stores no provider tokens. The browser operations share one per-IP
+limiter (30/min in production, 1000/min in development).
+
+Existing, active regular users with email MFA disabled require explicit administrator approval.
+Flow first links by a verified email and then requires the exact issuer, subject and approved
+email. A deleted account keeps its subject reserved. An email change, promotion or enabling
+email MFA clears approval. Approval stores the approved email so a legacy build's email update
+also makes that approval unusable on the new address. Revoke approval during offboarding to end Flow access immediately,
+including sessions already active when the Okta assignment is removed.
+
+SSO access and refresh tokens carry the provider fingerprint, an account's SSO revision and
+an absolute eight-hour expiry. Refresh preserves those claims. Eligibility, SSO revision and
+the normal password credential revision are checked on both paths. Revoking approval
+invalidates earlier revisions even after reapproval. Changing or disabling the provider
+rejects the old fingerprint while that configuration is in effect. A different signing
+key derived from Flow's JWT secret makes pre-SSO builds reject these tokens during rollback.
+Local sign-out uses the normal Flow logout and blocklist.
+
+After rolling back to a build that predates Okta, rotate `JWT_SECRET` before re-enabling
+SSO. This ends earlier Flow sessions, including any the previous build could not revoke.
+
 ### Service tokens (read-only, for other apps)
 
 `integration/` (V48; `persistence.md` "Service tokens (V48)", `authorization.md`) gives ONE other application a non-interactive credential for

@@ -88,6 +88,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/login/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the available sign-in options */
+        get: operations["loginOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/login/sso/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start an SSO sign-in in the browser
+         * @description Sets a browser-bound attempt cookie and redirects to the identity provider. On failure, including rate limiting, the browser returns to the sign-in page.
+         */
+        get: operations["startSsoLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/login/sso/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Receive the provider's sign-in result
+         * @description A validated application identity yields a browser-bound, single-use handoff code in the redirect fragment. On failure, including rate limiting, the browser returns to the sign-in page.
+         */
+        get: operations["completeSsoLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/login/sso/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange an SSO handoff for Flow tokens
+         * @description The browser that started sign-in submits its single-use handoff code. Flow checks the account is still eligible. The start, callback and exchange share one per-IP bucket, by default 30/min in production and 1000/min in development.
+         */
+        post: operations["exchangeSsoCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/login/mfa": {
         parameters: {
             query?: never;
@@ -3159,6 +3236,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LoginOptionsResponse: {
+            sso: {
+                label: string;
+            } | null;
+        };
+        SsoExchangeRequest: {
+            /** @description Single-use browser handoff. */
+            code: string;
+        };
         HealthResponse: {
             /**
              * @description Always `ok` on a 200 — a failed probe is a problem body, never a status word.
@@ -3265,6 +3351,8 @@ export interface components {
             name: string;
             email: string;
             roles: components["schemas"]["FlowUserRole"][];
+            /** @description Explicit administrator approval of Okta sign-in for the current email. Omit to keep the current approval on an otherwise eligible account. An email change, administrator role or enabled email MFA clears approval. */
+            ssoAllowed?: boolean;
         };
         FlowUserResponse: {
             /** Format: int32 */
@@ -3276,6 +3364,8 @@ export interface components {
             /** @description Per-user feature flags — the admin-disabled set; empty = full access. */
             disabledFeatures: components["schemas"]["Feature"][];
             language: components["schemas"]["Language"];
+            /** @description Whether an administrator has approved this account for Okta sign-in. Omitted means false. */
+            ssoAllowed?: boolean;
         };
         FlowUserPage: {
             items: components["schemas"]["FlowUserResponse"][];
@@ -8140,6 +8230,14 @@ export interface components {
         };
     };
     responses: {
+        /** @description Navigate to the provider or return to Flow's sign-in page */
+        SsoRedirect: {
+            headers: {
+                Location: string;
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
         /** @description Request body must use application/json. A missing body or Content-Type remains a 400. */
         UnsupportedMediaType: {
             headers: {
@@ -8420,6 +8518,93 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+        };
+    };
+    loginOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The configured identity provider, or null when SSO is disabled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginOptionsResponse"];
+                };
+            };
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    startSsoLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            302: components["responses"]["SsoRedirect"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    completeSsoLogin: {
+        parameters: {
+            query?: {
+                /** @description The identity provider's authorization code on success. */
+                code?: string;
+                /** @description The state generated when the browser started sign-in. */
+                state?: string;
+                /** @description The provider's error identifier on refusal. */
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            302: components["responses"]["SsoRedirect"];
+            404: components["responses"]["NotFound"];
+            500: components["responses"]["InternalServerError"];
+        };
+    };
+    exchangeSsoCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SsoExchangeRequest"];
+            };
+        };
+        responses: {
+            /** @description A Flow access and refresh token pair */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+            500: components["responses"]["InternalServerError"];
         };
     };
     verifyMfa: {

@@ -28,11 +28,22 @@ describe("Login", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    localStorage.clear();
+    sessionStorage.clear();
     // The signed-out banner flag is module-level state: a test that flags it without rendering the login page must not leak it.
     consumeSignedOut();
   });
 
   const fetchMock = () => fetch as unknown as ReturnType<typeof vi.fn>;
+
+  function mockAuthResponses(...responses: Array<Response | Error>) {
+    let index = 0;
+    fetchMock().mockImplementation((url: string) => {
+      if (url === "/api/v1/login/options") return Promise.resolve(jsonResponse(200, { sso: null }));
+      const response = responses[index++];
+      return response instanceof Error ? Promise.reject(response) : Promise.resolve(response);
+    });
+  }
 
   async function submit(email = "user@test.example", password = "correct-horse") {
     const user = userEvent.setup();
@@ -47,11 +58,12 @@ describe("Login", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("Enter a valid email")).toBeInTheDocument();
     expect(screen.getByText("Password is required")).toBeInTheDocument();
-    expect(fetchMock()).not.toHaveBeenCalled();
+    expect(fetchMock()).toHaveBeenCalledTimes(1);
+    expect(fetchMock()).toHaveBeenCalledWith("/api/v1/login/options", expect.any(Object));
   });
 
   test("a successful login persists the session", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(200, SESSION));
+    mockAuthResponses(jsonResponse(200, SESSION));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     await waitFor(() => expect(localStorage.getItem("flow.auth.token")).toBe("access-1"));
@@ -97,7 +109,7 @@ describe("Login", () => {
   });
 
   test("a successful login restores the deep link's query string and hash", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(200, SESSION));
+    mockAuthResponses(jsonResponse(200, SESSION));
     renderWithProviders(
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -110,28 +122,28 @@ describe("Login", () => {
   });
 
   test("401 shows the invalid-credentials message", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(401, { title: "Unauthorized", status: 401 }));
+    mockAuthResponses(jsonResponse(401, { title: "Unauthorized", status: 401 }));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     expect(await screen.findByText("Invalid email or password")).toBeInTheDocument();
   });
 
   test("429 shows a neutral temporary sign-in limit", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(429, { title: "Too Many Requests", status: 429 }));
+    mockAuthResponses(jsonResponse(429, { title: "Too Many Requests", status: 429 }));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     expect(await screen.findByText(/Sign-in is temporarily limited/)).toBeInTheDocument();
   });
 
   test("an unexpected status shows the generic status message", async () => {
-    fetchMock().mockResolvedValueOnce(jsonResponse(500, { title: "Internal Server Error", status: 500 }));
+    mockAuthResponses(jsonResponse(500, { title: "Internal Server Error", status: 500 }));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     expect(await screen.findByText("Login failed (500)")).toBeInTheDocument();
   });
 
   test("a network failure shows the generic connectivity message", async () => {
-    fetchMock().mockRejectedValueOnce(new Error("offline"));
+    mockAuthResponses(new Error("offline"));
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
     expect(
@@ -140,16 +152,13 @@ describe("Login", () => {
   });
 
   test("an MFA challenge switches to the code step; the verified code signs in", async () => {
-    fetchMock()
-      .mockResolvedValueOnce(
-        jsonResponse(200, { mfaRequired: true, challengeId: "ch-9", expiresAt: 99 }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse(200, {
+    mockAuthResponses(
+      jsonResponse(200, { mfaRequired: true, challengeId: "ch-9", expiresAt: 99 }),
+      jsonResponse(200, {
           token: "t", expiresAt: 1, refreshToken: "r", refreshExpiresAt: 2, userId: 7,
           roles: [], disabledFeatures: [], language: "en",
-        }),
-      );
+      }),
+    );
     const user = userEvent.setup();
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
@@ -172,11 +181,10 @@ describe("Login", () => {
   });
 
   test("a wrong code shows the invalid-code message and stays on the PIN step", async () => {
-    fetchMock()
-      .mockResolvedValueOnce(
-        jsonResponse(200, { mfaRequired: true, challengeId: "ch-9", expiresAt: 99 }),
-      )
-      .mockResolvedValueOnce(jsonResponse(401, { title: "Unauthorized", status: 401 }));
+    mockAuthResponses(
+      jsonResponse(200, { mfaRequired: true, challengeId: "ch-9", expiresAt: 99 }),
+      jsonResponse(401, { title: "Unauthorized", status: 401 }),
+    );
     const user = userEvent.setup();
     renderWithProviders(<Login />, { route: "/login" });
     await submit();
@@ -198,5 +206,32 @@ describe("Login", () => {
       "href",
       "/reset-password",
     );
+  });
+
+  test("shows the configured provider while retaining password sign-in", async () => {
+    fetchMock().mockImplementation((url: string) => {
+      if (url === "/api/v1/login/options") {
+        return Promise.resolve(jsonResponse(200, { sso: { label: "Okta" } }));
+      }
+      return Promise.resolve(jsonResponse(404, {}));
+    });
+    renderWithProviders(<Login />, { route: "/login" });
+
+    expect(await screen.findByRole("button", { name: "Sign in with Okta" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+  });
+
+  test("shows and scrubs a provider refusal from the fragment", async () => {
+    mockAuthResponses();
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<><Login /><DestinationProbe /></>} />
+      </Routes>,
+      { route: "/login#sso_error=not_allowed" },
+    );
+
+    expect(await screen.findByText(/not approved for single sign-on/i)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("/login")).toBeInTheDocument());
   });
 });

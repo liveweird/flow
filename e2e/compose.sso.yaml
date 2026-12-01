@@ -1,0 +1,61 @@
+# Disposable, opt-in OIDC browser-test overlay. The fixed client credential is shared only
+# between the test app and the in-repository stub provider.
+services:
+  postgres:
+    container_name: flow-sso-postgres
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_POSTGRES_PORT:-15435}:5432"
+
+  mailpit:
+    container_name: flow-sso-mailpit
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_MAILPIT_PORT:-18028}:8025"
+
+  jira-stub:
+    container_name: flow-sso-jira-stub
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_JIRA_STUB_PORT:-18094}:8080"
+
+  gitlab-stub:
+    container_name: flow-sso-gitlab-stub
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_GITLAB_STUB_PORT:-18095}:8080"
+
+  stub-idp:
+    container_name: flow-sso-stub-idp
+    image: node:26-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797
+    command: ["node", "/stub/server.mjs"]
+    restart: unless-stopped
+    volumes:
+      - ./e2e/stub-idp:/stub:ro
+    environment:
+      STUB_IDP_PORT: "18090"
+      STUB_IDP_ISSUER: "http://stub-idp:18090"
+      STUB_IDP_PUBLIC_URL: "http://localhost:${SSO_E2E_STUB_PORT:-28090}"
+      STUB_IDP_CLIENT_ID: flow-e2e
+      STUB_IDP_CLIENT_SECRET: e2e-only-not-a-secret
+      STUB_IDP_REDIRECT_URI: "http://localhost:${SSO_E2E_APP_PORT:-18084}/api/v1/login/sso/callback"
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_STUB_PORT:-28090}:18090"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${STUB_IDP_PORT}/healthz > /dev/null"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    container_name: flow-sso-app
+    depends_on:
+      stub-idp:
+        condition: service_healthy
+    environment:
+      SSO_ENABLED: "true"
+      SSO_LABEL: Okta
+      SSO_ISSUER: "http://stub-idp:18090"
+      SSO_CLIENT_ID: flow-e2e
+      SSO_CLIENT_SECRET: e2e-only-not-a-secret
+      SSO_REDIRECT_URI: "http://localhost:${SSO_E2E_APP_PORT:-18084}/api/v1/login/sso/callback"
+      SSO_ALLOWED_EMAIL_DOMAINS: flow.local
+      MAIL_APP_URL: "http://localhost:${SSO_E2E_APP_PORT:-18084}"
+    ports: !override
+      - "127.0.0.1:${SSO_E2E_APP_PORT:-18084}:8084"

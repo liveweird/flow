@@ -1,8 +1,12 @@
 package ch.nokillswit.plugins
 
 import ch.nokillswit.getOpenTelemetry
+import ch.nokillswit.auth.sso.SSO_CALLBACK_PATH
+import ch.nokillswit.auth.sso.isSsoPath
 import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.request.path
+import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.instrumentation.ktor.v3_0.KtorServerTelemetry
 import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender
 import io.opentelemetry.sdk.OpenTelemetrySdk
@@ -45,7 +49,6 @@ internal class TelemetryShutdown(private val sdk: OpenTelemetrySdk) {
         sdk.close()
     }
 }
-
 /**
  * Ktor raises an event's handlers in subscription order, and every module after this one subscribes its own
  * [ApplicationStopped] work (the pool dispose, the Jira client close — both log). The latch handler is therefore
@@ -66,7 +69,10 @@ fun Application.configureOpenTelemetry() {
     Runtime.getRuntime().addShutdownHook(Thread(shutdown::closeAfterStop, "otel-flush-after-stop"))
     // Wire the Logback OTel appender to this SDK; flushes the pre-install buffer of boot logs.
     OpenTelemetryAppender.install(openTelemetry)
+    installServerTelemetry(openTelemetry)
+}
 
+internal fun Application.installServerTelemetry(openTelemetry: OpenTelemetry) {
     install(KtorServerTelemetry) {
         setOpenTelemetry(openTelemetry)
         capturedRequestHeaders(HttpHeaders.UserAgent)
@@ -79,6 +85,8 @@ fun Application.configureOpenTelemetry() {
             }
             onEnd {
                 attributes.put("end-time", System.currentTimeMillis())
+                // Authorization codes and state arrive in the callback query, including on rejected requests.
+                if (isSsoPath(request.path(), SSO_CALLBACK_PATH)) attributes.put("url.query", "[redacted]")
             }
         }
     }

@@ -1,5 +1,13 @@
 ### Observability
 
+Okta's authorization code and state arrive in the callback query. Its OpenTelemetry server span
+replaces `url.query` with `[redacted]`. Configure upstream request logs to omit that query too.
+Auth audit events are `user.sso_approval_changed` (target, administrator and approval),
+`user.sso_linked` (id and issuer host), `login.sso_success` (id and linkage outcome) and
+`login.sso_failure` (reason). Token rejections use the existing access/refresh
+events with reason `sso_ineligible`. The audit events omit Okta subjects, email claims, codes,
+tokens and credentials.
+
 `plugins/OpenTelemetry.kt` installs `KtorServerTelemetry` and obtains the SDK via
 `getOpenTelemetry("flow")` from the `core` module. `plugins/Monitoring.kt` separately installs
 Dropwizard metrics (dumped to the `metrics` logger by a `Slf4jReporter` every `monitoring.reporterIntervalSeconds`, env
@@ -83,9 +91,9 @@ with `hasKeyValue` from `TestEnvironment.kt`). Emitted today:
   notice; the reset stands) - the self-service reset trail, none of it carrying a token or a password; the async worker's events
   double as test barriers,
 - `refresh.rejected` (with `reason`: invalid_or_expired/wrong_token_type/revoked/malformed/
-  user_gone/credential_changed/replayed — `replayed` is a rotated refresh token presented again after the replay grace,
+  user_gone/credential_changed/sso_ineligible/replayed — `replayed` is a rotated refresh token presented again after the replay grace,
   `revoked` a logout-revoked one or a rotation this instance no longer remembers),
-- `access.rejected` (with `reason`: user_gone/revoked/credential_changed/roles_changed/malformed, `userId` - the
+- `access.rejected` (with `reason`: user_gone/revoked/credential_changed/roles_changed/sso_ineligible/malformed, `userId` - the
   token's claim, null when absent OR out of range - and `suppressed`; `plugins/Security.kt`) - the per-request access check (`TokenBlocklistService.accessVerdict`)
   refused an otherwise valid signed access token: the account was deleted, the token was logged out, the password was
   changed, the role was changed, or the token lacks a claim the check needs (a pre-deploy token). **Coalesced** like `rate_limit.exceeded` (its own `RateLimitAuditThrottle`): at most ONE event per user and reason per 60 s, `suppressed`

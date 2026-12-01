@@ -117,6 +117,15 @@ services:
       MAIL_FROM: flow@localhost
       # The password-reset link's origin; the isolated e2e stack points it at its own port.
       MAIL_APP_URL: ${MAIL_APP_URL:-http://localhost:8084}
+      # Optional Okta sign-in. Leave the client secret in untracked deployment configuration.
+      SSO_ENABLED: ${SSO_ENABLED:-false}
+      SSO_ISSUER: ${SSO_ISSUER:-}
+      SSO_CLIENT_ID: ${SSO_CLIENT_ID:-}
+      SSO_CLIENT_SECRET: ${SSO_CLIENT_SECRET:-}
+      SSO_REDIRECT_URI: ${SSO_REDIRECT_URI:-}
+      SSO_ALLOWED_EMAIL_DOMAINS: ${SSO_ALLOWED_EMAIL_DOMAINS:-}
+      SSO_LABEL: ${SSO_LABEL:-Okta}
+      SSO_RATE_LIMIT_PER_MINUTE: ${SSO_RATE_LIMIT_PER_MINUTE:-}
       # Dev-only reroute for the Jira client (`jira.stubBaseUrl`, jira/Jira.kt — production mode
       # refuses a non-blank value): every outbound Jira call, gateway and tenant_info alike,
       # targets the jira-stub above instead of the real Atlassian hosts. No depends_on on

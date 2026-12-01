@@ -67,6 +67,7 @@ ktor:
       - ch.nokillswit.flowusers.FlowUserRoutesKt.configureFlowUserRoutes
       - ch.nokillswit.teams.TeamRoutesKt.configureTeamRoutes
       - ch.nokillswit.auth.AuthRoutesKt.configureAuthRoutes
+      - ch.nokillswit.auth.sso.SsoRoutesKt.configureSso
       - ch.nokillswit.auth.PasswordResetRoutesKt.configurePasswordResetRoutes
       - ch.nokillswit.ingest.DataSourceRoutesKt.configureDataSourceRoutes
       - ch.nokillswit.ingest.SyncJobRoutesKt.configureSyncJobRoutes
@@ -118,6 +119,8 @@ security:
   # Set a number to pin it in either mode.
   rateLimit:
     loginPerMinute: "$LOGIN_RATE_LIMIT_PER_MINUTE:"
+    # One per-IP bucket shared by the Okta start, callback and exchange; blank follows the mode.
+    ssoPerMinute: "$SSO_RATE_LIMIT_PER_MINUTE:"
     # Blank keeps the default 30/min (both modes); a number pins it.
     refreshPerMinute: "$REFRESH_RATE_LIMIT_PER_MINUTE:"
     # Per-IP bucket on GET /api/v1/ready (the anonymous probe that takes a pooled DB connection per
@@ -183,6 +186,15 @@ security:
     # do not auto-attach to cross-origin requests. Enable only if you move to
     # cookie-based session auth.
     enabled: "$SECURITY_CSRF_ENABLED:false"
+
+sso:
+  enabled: "$SSO_ENABLED:false"
+  issuer: "$SSO_ISSUER:"
+  clientId: "$SSO_CLIENT_ID:"
+  clientSecret: "$SSO_CLIENT_SECRET:"
+  redirectUri: "$SSO_REDIRECT_URI:"
+  allowedEmailDomains: "$SSO_ALLOWED_EMAIL_DOMAINS:"
+  label: "$SSO_LABEL:Okta"
 
 jwt:
   secret: "$JWT_SECRET:secret"
