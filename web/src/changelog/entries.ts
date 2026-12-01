@@ -17,6 +17,16 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.58.0",
+    date: "2026-12-01",
+    en: `**Optional sign-in with Okta.**
+
+When your deployment enables Okta, eligible users can sign in once a Flow administrator approves their account. Password sign-in is still available.`,
+    pl: `**Opcjonalne logowanie przez Okta.**
+
+Jeśli Twoje wdrożenie obsługuje Okta, możesz użyć tej opcji po zatwierdzeniu konta przez administratora Flow. Nadal możesz zalogować się hasłem.`,
+  },
+  {
     version: "1.57.3",
     date: "2026-11-27",
     en: `**Reports and navigation fit smaller screens better.**

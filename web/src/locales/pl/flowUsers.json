@@ -35,6 +35,9 @@
   "onboardingEmailBody": "Cześć {{name}},\n\nTwoje konto w Flow jest gotowe pod adresem {{url}}.\n\nZaloguj się tym adresem e-mail i hasłem: {{password}}\n\nZmień hasło po pierwszym logowaniu (Zmiana hasła w menu bocznym).",
   "adminCheckbox": "Administrator/ka",
   "adminCheckboxHint": "Może zarządzać kontami Flow i resetować hasła.",
+  "ssoAllowed": "Zezwól na logowanie jednokrotne",
+  "ssoAllowedHint": "Pozwala połączyć to istniejące zwykłe konto ze zweryfikowaną tożsamością o takim samym adresie u skonfigurowanego dostawcy. Nadal można logować się hasłem.",
+  "ssoSaveEmailFirst": "Zapisz nowy e-mail przed zezwoleniem na logowanie jednokrotne dla tego adresu.",
   "languageHint": "Obowiązuje w aplikacji po następnym logowaniu i w każdym wysyłanym e-mailu.",
   "emailAlreadyInUse": "Ten e-mail jest już używany przez inne konto.",
   "validation": {

@@ -82,6 +82,7 @@ internal class RateLimitAuditThrottle(
  */
 object RateLimits {
     const val LOGIN = "login"
+    const val SSO = "sso"
     const val REFRESH = "refresh"
     const val PASSWORD_RESET = "password-reset"
     const val MFA = "mfa"
@@ -149,6 +150,7 @@ object RateLimits {
     private const val DATA_SOURCE_TEST_PER_MINUTE = 10
     private const val LOGIN_PER_MINUTE_PRODUCTION = 10
     private const val LOGIN_PER_MINUTE_DEVELOPMENT = 1000
+    private const val SSO_PER_MINUTE_PRODUCTION = 30
     private const val RESET_PER_MINUTE_PRODUCTION = 5
     private const val RESET_PER_MINUTE_DEVELOPMENT = 100
 
@@ -179,6 +181,10 @@ object RateLimits {
     internal fun telemetryLimit() = TELEMETRY_PER_MINUTE
     internal fun integrationTokenLimit() = INTEGRATION_TOKEN_PER_MINUTE
     internal fun mfaLimit() = MFA_PER_MINUTE
+    internal fun Application.ssoLimit() = configuredLimit(
+        "security.rateLimit.ssoPerMinute",
+        if (developmentMode) LOGIN_PER_MINUTE_DEVELOPMENT else SSO_PER_MINUTE_PRODUCTION,
+    )
     internal fun passwordResetConfirmLimit() = PASSWORD_RESET_CONFIRM_PER_MINUTE
     internal fun dataSourceTestLimit() = DATA_SOURCE_TEST_PER_MINUTE
 }
@@ -196,6 +202,7 @@ fun Application.configureRateLimits() {
     val buckets = with(RateLimits) {
         mapOf(
             LOGIN to loginLimit(),
+            SSO to ssoLimit(),
             REFRESH to refreshLimit(),
             PASSWORD_RESET to passwordResetLimit(),
             MFA to mfaLimit(),

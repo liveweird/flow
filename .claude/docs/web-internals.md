@@ -169,6 +169,14 @@ Rendering & UI wiring:
 - Tests: `pages/Changelog.test.tsx`, `changelog/entries.test.ts`, the dot/nav cases in
   `App.test.tsx`, the link/prefix cases in `components/VersionStamp.test.tsx`.
 
+## Okta sign-in
+
+`Login.tsx` gets public sign-in options and offers an Okta link when enabled. The browser
+keeps the validated internal return path per tab. `SsoCallback.tsx` removes the one-time
+code from the fragment before submitting it and uses the existing Flow session boundary on
+success. A stale completion cannot replace a newer session. Administrators approve eligible
+accounts in `EditFlowUser.tsx`. Save an email change before approving the new address.
+
 ## Not yet ported from Toadie / Lettuce (port, don't reinvent)
 
 When a feature needs one of these, port the sibling's `web/` implementation and its

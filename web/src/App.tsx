@@ -25,6 +25,7 @@ import classes from "./theme.module.css";
 // The ADMIN telemetry panel: a lazy chunk a non-admin never downloads (it is only mounted for an ADMIN with the panel open).
 const TelemetryPanel = lazy(() => import("./components/TelemetryPanel"));
 const Login = lazy(() => import("./pages/Login"));
+const SsoCallback = lazy(() => import("./pages/SsoCallback"));
 const Home = lazy(() => import("./pages/Home"));
 const Teams = lazy(() => import("./pages/Teams"));
 const TeamWorkCategoryTargets = lazy(() => import("./pages/TeamWorkCategoryTargets"));
@@ -312,6 +313,16 @@ export default function App() {
           element={
             <RedirectIfAuthed>
               <Login />
+            </RedirectIfAuthed>
+          }
+        />
+        {/* The backend redirects here with a fragment-held, single-use hand-off. The page
+            establishes the local session before normal authenticated routing takes over. */}
+        <Route
+          path="/login/sso"
+          element={
+            <RedirectIfAuthed>
+              <SsoCallback />
             </RedirectIfAuthed>
           }
         />

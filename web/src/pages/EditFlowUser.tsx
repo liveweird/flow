@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, Navigate, useNavigate, useParams } from "react-router-dom";
-import { Button, Group, Paper, Stack } from "@mantine/core";
+import { Button, Checkbox, Group, Paper, Stack } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getFlowUser, setFlowUserLanguage, updateFlowUser } from "../api/flowUsers";
@@ -28,6 +28,7 @@ export default function EditFlowUser() {
   const id = Number(params.id);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [ssoApproval, setSsoApproval] = useState<boolean | null>(null);
 
   const form = useForm<FlowUserFormValues>({
     initialValues: EMPTY_FLOW_USER_FORM,
@@ -52,8 +53,10 @@ export default function EditFlowUser() {
       language: asSupportedLanguage(data.language),
     });
   }
-
   if (!idIsValid) return <Navigate to={flowUsersPath} replace />;
+
+  const storedApproval = data?.ssoAllowed ?? false;
+  const emailUnchanged = data !== undefined && form.values.email.trim().toLowerCase() === data.email.toLowerCase();
 
   async function onSubmit(values: FlowUserFormValues) {
     setError(null);
@@ -63,6 +66,7 @@ export default function EditFlowUser() {
         name: values.name.trim(),
         email: values.email.trim(),
         roles: rolesOf(values),
+        ...(emailUnchanged && ssoApproval !== null ? { ssoAllowed: ssoApproval } : {}),
       });
       // The language rides its own endpoint (V18) — saved only when actually changed,
       // AFTER the main update so a failed save never half-applies.
@@ -106,10 +110,24 @@ export default function EditFlowUser() {
               backTo={flowUsersPath}
               backLabel={t("flowUsers.backToUsers")}
             />
-          ) : (
+          ) : !data ? null : (
             <form onSubmit={form.onSubmit(onSubmit)} noValidate>
               <Stack>
                 <FlowUserFormFields form={form} />
+                {data.roles.length === 0 && data.disabledFeatures.includes("MFA") && !form.values.admin && (
+                  <Checkbox
+                    label={t("flowUsers.ssoAllowed")}
+                    description={
+                      emailUnchanged ? t("flowUsers.ssoAllowedHint") : t("flowUsers.ssoSaveEmailFirst")
+                    }
+                    checked={ssoApproval ?? storedApproval}
+                    disabled={!emailUnchanged || submitting}
+                    onChange={(event) => {
+                      const checked = event.currentTarget.checked;
+                      setSsoApproval(checked === storedApproval ? null : checked);
+                    }}
+                  />
+                )}
                 {error && (
                   <FormErrorAlert>
                     {error}

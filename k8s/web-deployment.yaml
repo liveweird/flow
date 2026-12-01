@@ -106,6 +106,16 @@ spec:
               value: "flow@localhost"
             - name: MAIL_APP_URL
               value: ""
+            # Optional Okta sign-in. Operators set the remaining non-secret SSO_* values on
+            # this deployment. The worker does not need these settings or the client secret.
+            - name: SSO_ENABLED
+              value: "false"
+            - name: SSO_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: flow-secrets
+                  key: SSO_CLIENT_SECRET
+                  optional: true
             - name: SMTP_USER
               valueFrom:
                 secretKeyRef:

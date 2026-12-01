@@ -3,6 +3,7 @@ package ch.nokillswit.auth
 import ch.nokillswit.infra.db.nowMillis
 import ch.nokillswit.plugins.JwtConfig
 import ch.nokillswit.flowusers.Feature
+import ch.nokillswit.flowusers.FlowUser
 import ch.nokillswit.flowusers.FlowUserRole
 import com.auth0.jwt.JWT
 import com.auth0.jwt.algorithms.Algorithm
@@ -19,6 +20,23 @@ data class IssuedToken(val token: String, val expiresAt: Long) {
     override fun toString() = "IssuedToken(token=${maskedSecret(token)}, expiresAt=$expiresAt)"
 }
 
+internal fun JwtConfig.authResponse(userId: UInt, user: FlowUser, sso: SsoSession? = null): LoginResponse {
+    val roles = user.additionalRoles
+    val access = issueAccessToken(userId, user.email, roles, user.disabledFeatures, user.credentialRevision, sso)
+    val refresh = issueRefreshToken(userId, user.email, roles, user.disabledFeatures, user.credentialRevision, sso)
+    return LoginResponse(
+        token = access.token,
+        expiresAt = access.expiresAt,
+        refreshToken = refresh.token,
+        refreshExpiresAt = refresh.expiresAt,
+        userId = userId,
+        roles = roles.sortedBy { it.name },
+        disabledFeatures = user.disabledFeatures.sortedBy { it.name },
+        // The SPA reads the language from this response; emails read it fresh at send time.
+        language = user.language,
+    )
+}
+
 /**
  * Short-lived token carried as the API bearer. It carries the user's [credentialRevision] (like the refresh
  * token): the per-request check in `plugins/Security.kt` compares it, and the token's `roles`, with the
@@ -31,7 +49,17 @@ fun JwtConfig.issueAccessToken(
     disabledFeatures: Set<Feature>,
     credentialRevision: Long,
 ): IssuedToken =
-    issueToken(userId, email, roles, disabledFeatures, TOKEN_TYPE_ACCESS, accessExpiresInSeconds, credentialRevision)
+    issueAccessToken(userId, email, roles, disabledFeatures, credentialRevision, null)
+
+internal fun JwtConfig.issueAccessToken(
+    userId: UInt,
+    email: String,
+    roles: Set<FlowUserRole>,
+    disabledFeatures: Set<Feature>,
+    credentialRevision: Long,
+    sso: SsoSession?,
+): IssuedToken =
+    issueToken(userId, email, roles, disabledFeatures, TOKEN_TYPE_ACCESS, accessExpiresInSeconds, credentialRevision, sso)
 
 /** Longer-lived token exchanged at POST /api/v1/refresh for a fresh pair. */
 fun JwtConfig.issueRefreshToken(
@@ -41,6 +69,16 @@ fun JwtConfig.issueRefreshToken(
     disabledFeatures: Set<Feature>,
     credentialRevision: Long,
 ): IssuedToken =
+    issueRefreshToken(userId, email, roles, disabledFeatures, credentialRevision, null)
+
+internal fun JwtConfig.issueRefreshToken(
+    userId: UInt,
+    email: String,
+    roles: Set<FlowUserRole>,
+    disabledFeatures: Set<Feature>,
+    credentialRevision: Long,
+    sso: SsoSession?,
+): IssuedToken =
     issueToken(
         userId,
         email,
@@ -49,6 +87,7 @@ fun JwtConfig.issueRefreshToken(
         TOKEN_TYPE_REFRESH,
         refreshExpiresInSeconds,
         credentialRevision,
+        sso,
     )
 
 private fun JwtConfig.issueToken(
@@ -59,9 +98,10 @@ private fun JwtConfig.issueToken(
     typ: String,
     ttlSeconds: Long,
     credentialRevision: Long,
+    sso: SsoSession?,
 ): IssuedToken {
     val now = nowMillis()
-    val expiresAt = now + ttlSeconds * 1000
+    val expiresAt = minOf(now + ttlSeconds * 1000, sso?.expiresAt ?: Long.MAX_VALUE)
     val token = JWT.create()
         .withAudience(audience)
         .withIssuer(issuer)
@@ -73,7 +113,15 @@ private fun JwtConfig.issueToken(
         .withArrayClaim("disabledFeatures", disabledFeatures.map { it.name }.sorted().toTypedArray())
         .withClaim("typ", typ)
         .withClaim("credentialRevision", credentialRevision)
+        .apply {
+            if (sso != null) {
+                withKeyId(SSO_SIGNING_KEY_ID)
+                withClaim(SSO_PROVIDER_CLAIM, sso.providerHash)
+                withClaim(SSO_REVISION_CLAIM, sso.revision)
+                withClaim(SSO_EXPIRY_CLAIM, sso.expiresAt)
+            }
+        }
         .withExpiresAt(Date(expiresAt))
-        .sign(Algorithm.HMAC256(secret))
+        .sign(if (sso == null) Algorithm.HMAC256(secret) else ssoSigningAlgorithm())
     return IssuedToken(token, expiresAt)
 }

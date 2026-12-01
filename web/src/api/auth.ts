@@ -52,6 +52,83 @@ export async function verifyMfa(challengeId: string, code: string): Promise<Logi
   return data;
 }
 
+export type LoginOptions = components["schemas"]["LoginOptionsResponse"];
+
+export async function loginOptions(): Promise<LoginOptions> {
+  const res = await fetch(`${API_BASE}/api/v1/login/options`, { signal: timeoutSignal() });
+  if (!res.ok) throw new ApiError(res.status, await safeJson(res));
+  return (await res.json()) as LoginOptions;
+}
+
+/** An authentication response lost ownership of the browser session while it was in flight. */
+export class SessionChangedError extends Error {
+  constructor() {
+    super("The browser session changed while sign-in was pending");
+    this.name = "SessionChangedError";
+  }
+}
+
+export async function exchangeSsoCode(code: string): Promise<LoginSuccess> {
+  const requestSession = getSessionSnapshot();
+  // The user may have finished a different sign-in in this tab or another tab while the
+  // browser was at the provider. That established session wins without spending the hand-off.
+  if (requestSession.token !== null) throw new SessionChangedError();
+  const body: components["schemas"]["SsoExchangeRequest"] = { code };
+  const res = await fetch(`${API_BASE}/api/v1/login/sso/exchange`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: timeoutSignal(),
+  });
+  if (!res.ok) throw new ApiError(res.status, await safeJson(res));
+  const data = (await res.json()) as LoginSuccess;
+  // Check after reading the response body too. Another tab can finish sign-in while it is streaming.
+  if (!isSessionCurrent(requestSession)) throw new SessionChangedError();
+  persistSession(data);
+  return data;
+}
+
+const SSO_RETURN_KEY = "flow.sso.returnTo";
+
+/** Accept a root-relative app path only. Browser URL parsing closes encoded/normalization edge cases. */
+function safeAppLocation(value: unknown): string {
+  if (typeof value !== "string" || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+    return "/";
+  }
+  try {
+    const parsed = new URL(value, window.location.origin);
+    return parsed.origin === window.location.origin ? `${parsed.pathname}${parsed.search}${parsed.hash}` : "/";
+  } catch {
+    return "/";
+  }
+}
+
+function locationFrom(from: { pathname?: unknown; search?: unknown; hash?: unknown } | null | undefined): string {
+  if (!from || typeof from.pathname !== "string") return "/";
+  const search = typeof from.search === "string" && (from.search === "" || from.search.startsWith("?")) ? from.search : "";
+  const hash = typeof from.hash === "string" && (from.hash === "" || from.hash.startsWith("#")) ? from.hash : "";
+  return safeAppLocation(`${from.pathname}${search}${hash}`);
+}
+
+export function startSsoLogin(from?: { pathname?: unknown; search?: unknown; hash?: unknown } | null): void {
+  try {
+    sessionStorage.setItem(SSO_RETURN_KEY, locationFrom(from));
+  } catch {
+    // Blocked storage only loses the post-login return location.
+  }
+  window.location.assign(`${API_BASE}/api/v1/login/sso/start`);
+}
+
+export function ssoReturnLocation(consume: boolean): string {
+  try {
+    const saved = safeAppLocation(sessionStorage.getItem(SSO_RETURN_KEY));
+    if (consume) sessionStorage.removeItem(SSO_RETURN_KEY);
+    return saved;
+  } catch {
+    return "/";
+  }
+}
+
 type PasswordResetBody =
   paths["/api/v1/password-reset"]["post"]["requestBody"]["content"]["application/json"];
 

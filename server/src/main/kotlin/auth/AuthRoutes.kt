@@ -11,11 +11,8 @@ import ch.nokillswit.plugins.JwtConfig
 import ch.nokillswit.plugins.JwtConfigKey
 import ch.nokillswit.plugins.servesApi
 import ch.nokillswit.flowusers.Feature
-import ch.nokillswit.flowusers.FlowUser
 import ch.nokillswit.flowusers.FlowUserServiceKey
 import ch.nokillswit.infra.validation.canonicalEmail
-import com.auth0.jwt.JWT
-import com.auth0.jwt.algorithms.Algorithm
 import com.auth0.jwt.exceptions.JWTVerificationException
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.*
@@ -44,30 +41,6 @@ internal const val MAX_DURATION_SECONDS = 30L * 24 * 3600
 /** Ceiling for the in-memory throttle/challenge stores' `maxTracked` capacities — bounds the memory an operator can commit. */
 internal const val MAX_TRACKED_IDENTITIES = 1_000_000
 
-private fun JwtConfig.authResponse(userId: UInt, user: FlowUser): LoginResponse {
-    val roles = user.additionalRoles
-    val access = issueAccessToken(userId, user.email, roles, user.disabledFeatures, user.credentialRevision)
-    val refresh = issueRefreshToken(
-        userId,
-        user.email,
-        roles,
-        user.disabledFeatures,
-        user.credentialRevision,
-    )
-    return LoginResponse(
-        token = access.token,
-        expiresAt = access.expiresAt,
-        refreshToken = refresh.token,
-        refreshExpiresAt = refresh.expiresAt,
-        userId = userId,
-        roles = roles.sortedBy { it.name },
-        disabledFeatures = user.disabledFeatures.sortedBy { it.name },
-        // Not a JWT claim: the SPA reads it from this response, and emails read it fresh
-        // at send time — nothing needs it inside the token.
-        language = user.language,
-    )
-}
-
 /** What every auth handler reaches for — built once by [configureAuthRoutes], handed to the route functions below. */
 private class AuthDeps(
     val jwtConfig: JwtConfig,
@@ -77,8 +50,8 @@ private class AuthDeps(
     val mailer: ch.nokillswit.infra.mail.Mailer?,
     val mfaChallenges: MfaChallenges,
     val mfaTtlMinutes: Long,
-    /** Verifies signature/issuer/audience/expiry of a presented refresh token — the same secret as the access verifier. */
-    val refreshVerifier: com.auth0.jwt.JWTVerifier,
+    /** Verifies signature, issuer, audience and required expiry of a presented refresh token. */
+    val refreshVerifier: FlowJwtVerifiers,
 )
 
 fun Application.configureAuthRoutes() {
@@ -123,12 +96,8 @@ fun Application.configureAuthRoutes() {
             maxTracked = requireConfigInt(environment.config, "security.mfa.maxTracked", min = 1, max = MAX_TRACKED_IDENTITIES),
         ),
         mfaTtlMinutes = (mfaTtlSeconds + 59) / 60,
-        refreshVerifier = JWT.require(Algorithm.HMAC256(jwtConfig.secret))
-            .withAudience(jwtConfig.audience)
-            .withIssuer(jwtConfig.issuer)
-            // Rotation blocklists the jti until the token's own expiry, so an exp-less token is malformed.
-            .withClaimPresence("exp")
-            .build(),
+        // Rotation blocklists the jti until the token's own expiry, so an exp-less token is malformed.
+        refreshVerifier = FlowJwtVerifiers(jwtConfig, requireExpiry = true),
     )
     // The buckets are installed by plugins/RateLimits.kt; each public step rides its own.
     routing {
@@ -319,6 +288,14 @@ private fun Route.refresh(deps: AuthDeps) {
         if (credentialRevision != user.credentialRevision) {
             reject("credential_changed", rawUserId)
         }
+        val sso = if (decoded.isSsoToken()) {
+            val activeProvider = call.application.attributes.getOrNull(SsoProviderHashKey)
+            val session = decoded.ssoSession(activeProvider) ?: reject("sso_ineligible", rawUserId)
+            if (!user.canUseSso || user.ssoRevision != session.revision) reject("sso_ineligible", rawUserId)
+            session
+        } else {
+            null
+        }
         // Rotation: claim the presented token LAST, after every other check passed, with one atomic
         // insert. Two concurrent refreshes with the same token both pass the fast path above; only the
         // insert's winner is CLAIMED, the other is answered by the grace (its own pair) or rejected.
@@ -329,7 +306,7 @@ private fun Route.refresh(deps: AuthDeps) {
             RefreshClaim.REPLAYED -> reject("replayed", rawUserId)
             RefreshClaim.REVOKED -> reject("revoked", rawUserId)
         }
-        call.respond(HttpStatusCode.OK, jwtConfig.authResponse(userId, user))
+        call.respond(HttpStatusCode.OK, jwtConfig.authResponse(userId, user, sso))
     }
 }
 

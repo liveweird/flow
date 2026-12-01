@@ -1544,6 +1544,16 @@ rows older than 90, processes unseen for 90 days (their samples cascade, `ON DEL
 off a table scan). The prune runs inside the telemetry cluster transaction under `TELEMETRY_LOCK_KEY`, and a row exactly at its cutoff
 stays. The tests own the schema: `TelemetryStoreTest`/`TelemetrySamplerTest` empty `ops` before each test (the suite starts no sampler).
 
+### Okta identities and protocol state (V49–V50)
+
+`auth/sso/SsoStore` owns `sso_seen_states` and `sso_handoffs`. It admits bounded expiring
+entries and removes expired rows on issuance. The tables store hashes and binding metadata.
+`flowusers/SsoUserAccounts` owns the association on `users`. The unique issuer/subject index
+includes soft-deleted accounts, and the two fields are both set or both empty. The account-level
+approval stores the canonical email and has a separate revision, so revocation does not modify
+password credentials. An old build's email update cannot carry approval to the new address.
+Mutations of account identity, approval and MFA synchronize on the user row.
+
 ### Service tokens (V48)
 
 `V48__service_tokens.sql` (`integration/ServiceTokenService.kt`, `integration/ServiceToken.kt`; Lettuce's `integration_clients` V71, renamed) adds

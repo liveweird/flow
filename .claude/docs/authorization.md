@@ -47,10 +47,13 @@ Layered RBAC. Implemented in the `server/src/main/kotlin/authz/` package.
   credentials, clear a newer session, or retry an operation as the newer account. Logout clears
   local credentials immediately and revokes its captured token pair best-effort; when its access token has expired
   (`/logout` needs one) it renews the pair detached from the cleared session and revokes the NEW pair.
-- **The public surface** is exactly seven operations, each declaring `security: []` in the spec:
+- **The public surface** declares `security: []` in the spec:
   `POST /login`, `/login/mfa`, `/refresh`, `/password-reset`, `/password-reset/confirm`, and the two probes
   `GET /api/v1/health` (liveness — the process answers) and `GET /api/v1/ready` (readiness — a
-  database round trip within a short budget, else `503`; `plugins/Health.kt`). Probes disclose
+  database round trip within a short budget, else `503`; `plugins/Health.kt`). The login options
+  and the opt-in Okta start, callback and exchange are public too. An exchange issues tokens only
+  for an eligible account approved by an administrator. The approval is written through the
+  ADMIN-only `PUT /api/v1/flow-users/{id}`. Probes disclose
   nothing but `{status: ok}`; everything else sits inside `authenticate {}` (`AnonymousAccessTest`
   sweeps it from the spec — the "401 sweep": every operation without a declared `security: []` is
   probed token-less, so a new route is covered the moment its spec entry lands).

@@ -12,6 +12,7 @@ cd e2e
 npm install
 npm run install:browsers      # one-time: download Chromium
 npm test                      # reuses or starts the stack, runs specs, leaves the stack intact
+npm run test:sso              # disposable isolated stack + stub OIDC provider; tears itself down
 ```
 
 - `global-setup.ts` starts `docker compose up -d --build` and waits for `:8084` — **unless a stack
@@ -31,6 +32,10 @@ npm test                      # reuses or starts the stack, runs specs, leaves t
   Setup never tears down services or volumes, including after a failed start or test run. Tests
   clean up only the records they own; existing demo data stays intact. The one `global-teardown.ts`
   deletes only the shared read-only fixture's two API rows (below), tolerating a row that is already gone.
+- `test:sso` is separate from the ordinary suite. It refuses occupied ports and an existing `flow-sso`
+  project, starts `docker-compose.yaml` with `e2e/compose.sso.yaml` on dedicated host ports and a
+  dedicated Compose volume, runs only `sso.spec.ts`, and removes that project and volume in `finally`.
+  It never starts, reconfigures, or removes the normal `flow` project.
 - Docker is needed only when starting the default stack. `E2E_BASE_URL` can target an already
   running stack; an unavailable custom URL fails without starting the default Compose project.
   (8084 — see `docker-compose.yaml`.)
@@ -160,6 +165,9 @@ the same commit** — this list is the coverage map, the scenario file is the de
 - [`auth.spec.ts`](scenarios/auth.md) — login / logout / invalid credentials / guarded deep link with query and hash;
   explicit sign-out from a non-home protected page returns the next sign-in to Home,
   including while server revocation is delayed.
+- [`sso.spec.ts`](scenarios/sso.md) — opt-in Okta sign-in against an in-repository OIDC stub: an
+  existing admin-approved account returns to its guarded deep link; unapproved and unknown identities
+  receive the same refusal and no Flow session. It runs only through the disposable `test:sso` stack.
 - [`shell.spec.ts`](scenarios/shell.md) — the app shell chrome: the icon rail collapses/expands
   the navbar and remembers the choice across reload; the account menu's theme control switches
   the color scheme and persists it.

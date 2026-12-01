@@ -94,6 +94,35 @@ On a cold start the app waits for Postgres rather than exiting: Flyway retries i
 (`POSTGRES_CONNECT_RETRIES`, default 10 — about a minute of backing-off attempts; see "Configuration"),
 so `docker compose up` and Kubernetes restarts need no manual ordering.
 
+### Sign in with Okta
+
+Okta sign-in is disabled by default. To enable it, create a dedicated **OIDC Web Application**
+in Okta with the Authorization Code grant, PKCE, and client-secret authentication. Assign the
+users or groups who should have access. Register the sign-in callback
+`https://<flow-host>/api/v1/login/sso/callback` for the actual HTTPS origin. [Okta setup guide](https://developer.okta.com/docs/guides/sign-into-web-app-redirect/)
+
+Set these variables on the Flow web process and restart it. For local Compose, supply them in the shell
+or an untracked `.env` file. On Kubernetes, add `SSO_CLIENT_SECRET` to `flow-secrets` and set
+the other values on the web deployment.
+
+| Variable | Value |
+|---|---|
+| `SSO_ENABLED` | `true` enables the Okta button |
+| `SSO_ISSUER` | Exact issuer from Okta discovery, such as `https://<org>.okta.com` or `https://<org>.okta.com/oauth2/default` |
+| `SSO_CLIENT_ID` | Client ID for the dedicated Flow application |
+| `SSO_CLIENT_SECRET` | Client secret for Flow, supplied from the deployment's secret store |
+| `SSO_REDIRECT_URI` | Exact callback registered in Okta. Defaults to `MAIL_APP_URL` plus `/api/v1/login/sso/callback` |
+| `SSO_ALLOWED_EMAIL_DOMAINS` | Optional comma-separated set of email domains. Okta app assignments and Flow approval still apply |
+| `SSO_LABEL` | Provider name in the sign-in button. Defaults to `Okta` |
+| `SSO_RATE_LIMIT_PER_MINUTE` | Optional per-IP limit shared by start, callback and exchange. Defaults to 30 in production and 1000 in development |
+
+Use **Flow users → Edit → Allow single sign-on** to approve each existing regular account.
+The first sign-in checks the verified Okta email against the approved Flow address and binds the
+account to that Okta identity. Administrators use password sign-in. Accounts with Flow email MFA
+use their password and emailed code. To revoke access immediately, turn off the account's approval in Flow. Remove its
+Okta application assignment too when offboarding. Flow sign-out ends the Flow session, and
+the Okta browser session follows its own sign-out policy. See [SSO security details](.claude/docs/security.md#okta-sign-in-oidc).
+
 ### Scale-20 performance check
 
 `docker-compose.perf.yaml` is the phase-3 performance check: the normal stack with its Jira stub
