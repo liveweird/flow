@@ -94,6 +94,9 @@ On a cold start the app waits for Postgres rather than exiting: Flyway retries i
 (`POSTGRES_CONNECT_RETRIES`, default 10 — about a minute of backing-off attempts; see "Configuration"),
 so `docker compose up` and Kubernetes restarts need no manual ordering.
 
+Existing PostgreSQL 18 installations need a [database upgrade to PostgreSQL 19](POSTGRES-UPGRADE.md)
+before starting the new database image. Fresh installations can start directly.
+
 ### Sign in with Okta
 
 Okta sign-in is disabled by default. To enable it, create a dedicated **OIDC Web Application**
@@ -153,6 +156,8 @@ kubectl create namespace flow
 The helper renders the deployment image with the selected build tag and excludes the Secret
 template. Use a new tag for each rebuild; do not apply `k8s/` directly, since the checked-in image
 name is a placeholder. Existing installations already have the namespace and Secret.
+Follow the [PostgreSQL 19 upgrade procedure](POSTGRES-UPGRADE.md#kubernetes) before applying
+the new manifests to a claim containing PostgreSQL 18 data.
 
 The manifests are hardened: no ServiceAccount token in any pod, non-root/seccomp/`drop: [ALL]` on the
 app, worker and postgres containers, and `k8s/network-policies.yaml` — default-deny plus only

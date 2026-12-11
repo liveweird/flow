@@ -37,7 +37,10 @@ group in `dependabot.yml` merges the `/` and `/k8s` `docker` directories at most
 tag/digest bump lands in ONE hand-assembled PR touching all three literals — close or redo
 Dependabot's split PRs into it, re-deriving the digest per the provenance rule below. The
 Testcontainers literal is no longer a monthly manual inspection item: `PostgresImagePinTest`
-asserts it equals the compose and k8s `image:` values, so a partial bump fails the build.
+asserts it equals the compose and k8s `image:` values, so a partial bump fails the build. A major
+upgrade also follows the backup, restore and recovery checks in
+[the PostgreSQL 19 upgrade guide](../../POSTGRES-UPGRADE.md) before the new image starts on a
+volume or claim containing the old cluster.
 
 ## Compatibility boundaries
 
@@ -425,9 +428,11 @@ regenerate locks and checksums.
   The checksum delta is additive. The new dependency hashes come from an empty Gradle home resolving against Maven
   Central and the Gradle Plugin Portal, with the same publisher provenance limitation as the initial baseline. The
   wrapper JAR and distribution match Gradle's published SHA-256 checksums.
-- **PostgreSQL (#485, #490):** stay on 18.6. A managed volume holds the existing cluster in the versioned PostgreSQL
-  18 directory. A major upgrade needs a backup, a data migration and recovery verification before switching the
-  three image pins together. See [PostgreSQL's upgrade guide](https://www.postgresql.org/docs/19/upgrading.html).
+- **PostgreSQL (#485, #490):** this batch retained 18.6 because a managed volume holds the existing cluster in the
+  versioned PostgreSQL 18 directory. The subsequent coordinated PostgreSQL 19 change moves all three pins only with
+  the backup, data migration and recovery procedure in
+  [the PostgreSQL 19 upgrade guide](../../POSTGRES-UPGRADE.md). See
+  [PostgreSQL's upgrade guide](https://www.postgresql.org/docs/19/upgrading.html).
 
 ## New dependencies (v0.3.0 M4 commit 11 — the reports SPA)
 
