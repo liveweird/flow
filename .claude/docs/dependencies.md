@@ -409,6 +409,18 @@ regenerate locks and checksums.
   and agents loaded the machine; both pass alone and in every other full run (three green full runs after). Not caused by
   the dependency moves; the first one reads shared `dim_sprint` rows and is order-sensitive under one fork.
 
+## Dependency batch 2026-12-11
+
+- **Actions and images (#480, #495, #496, #486, #489):** setup-java 6.3.0, setup-node 7.2.0, Mailpit 1.34.1,
+  Node 24.22.3 and Temurin 21.0.13.1+2. The Temurin manifests had changed since Dependabot opened #489, so both
+  digests were read again from the registry. The runtime upgrades `libc-bin`, `libc6` and `locales` to at least
+  Ubuntu Noble's fixed revision for [CVE-2026-136270](https://ubuntu.com/security/CVE-2026-136270).
+- **npm (#497, #498, #481):** apply the grouped web and E2E updates and move Vitest and its coverage plugin together
+  to 5.1.2. Resolve `cross-spawn` to 7.1.2 in both lockfiles and web's `ws` to 8.23.2 to clear the high/critical audits.
+- **PostgreSQL (#485, #490):** stay on 18.6. A managed volume holds the existing cluster in the versioned PostgreSQL
+  18 directory. A major upgrade needs a backup, a data migration and recovery verification before switching the
+  three image pins together. See [PostgreSQL's upgrade guide](https://www.postgresql.org/docs/19/upgrading.html).
+
 ## New dependencies (v0.3.0 M4 commit 11 — the reports SPA)
 
 All four are `/web` runtime dependencies, installed with `npm install --legacy-peer-deps` (the
