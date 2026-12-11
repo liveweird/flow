@@ -126,8 +126,8 @@ ships. Dependabot covers none of the pins in the first three rows — bump them 
 
 | Pin / gate | Where | Bump rule |
 |---|---|---|
-| JDK `21.0.13` (`actions/setup-java` `java-version`, both Gradle jobs) | `ci.yml` | the exact patch of `mise.toml`'s `java` and the Dockerfile's `eclipse-temurin:21.0.13_9` tags — one PR moves all three. A Temurin respin (`21.0.12.1+1`) is `temurin-21.0.12+101.0.LTS` in mise (Adoptium folds the respin into the build number); `setup-java` resolves `21.0.12` to its newest respin, so `ci.yml` names the patch only, while the Dockerfile tag names the respin. `node scripts/check-toolchain-pins.mjs` (an `e2e-static` step) fails the build with one line per mismatch if the JDK or node pins diverge |
-| Node `24.22.1` (`node-version-file: .nvmrc`, web/e2e-static/e2e jobs) | `.nvmrc` | mirrors `mise.toml`'s `node` and the Dockerfile's `node:24.22.1-alpine` (guarded by the same script); `.nvmrc` holds the bare version, no `v` |
+| JDK `21.0.13.1+2` (`actions/setup-java` `java-version`, both Gradle jobs) | `ci.yml` | mise uses `temurin-21.0.13.1+2.0.LTS`, Docker uses `eclipse-temurin:21.0.13.1_2`, and setup-java v6.3 uses `21.0.13+1.2` to request the exact respin and build. A bare three-part version can resolve to a different build from the runner's tool cache. Move all three pins together. `node scripts/check-toolchain-pins.mjs` (an `e2e-static` step) checks the Node pin and the Temurin release and build |
+| Node `24.22.3` (`node-version-file: .nvmrc`, web/e2e-static/e2e jobs) | `.nvmrc` | mirrors `mise.toml`'s `node` and the Dockerfile's `node:24.22.3-alpine` (guarded by the same script); `.nvmrc` holds the bare version, no `v` |
 | Gradle `distributionSha256Sum` | `gradle/wrapper/gradle-wrapper.properties` | the wrapper validates the downloaded distribution against it (CI, local, and the Docker build's `./gradlew --version`). On a Gradle bump take the value from `https://services.gradle.org/distributions/gradle-<version>-bin.zip.sha256` (the `bin` type the URL uses), confirm it against a `shasum -a 256` of the downloaded zip, and change URL and checksum in the same commit |
 | `npm audit --omit=dev --audit-level=high` | `ci.yml` `web` | runtime dependencies only (a dev-tool advisory never reaches the bundle). The LAST step of the job, so an overnight advisory cannot hide the real gate results |
 | `npm audit --audit-level=high` | `ci.yml` `e2e-static` | every e2e dependency is a dev tool, so the whole tree. Also the last step |
@@ -408,6 +408,26 @@ regenerate locks and checksums.
   in the shared database; `MetricsWipEpicDomainAsOfTest`: the 60 s `testApplication` limit) while other compose stacks
   and agents loaded the machine; both pass alone and in every other full run (three green full runs after). Not caused by
   the dependency moves; the first one reads shared `dim_sprint` rows and is order-sensitive under one fork.
+
+## Dependency batch 2026-12-11
+
+- **Actions and images (#480, #495, #496, #486, #489):** setup-java 6.3.0, setup-node 7.2.0, Mailpit 1.34.1,
+  Node 24.22.3 and Temurin 21.0.13.1+2. The Temurin manifests had changed since Dependabot opened #489, so both
+  digests were read again from the registry. The runtime upgrades `libc-bin`, `libc6` and `locales` to at least
+  Ubuntu Noble's fixed revision for [CVE-2026-136270](https://ubuntu.com/security/CVE-2026-136270).
+- **npm (#497, #498, #481):** apply the grouped web and E2E updates and move Vitest and its coverage plugin together
+  to 5.1.2. Pin all Mantine packages to 9.8.3 so a lock refresh cannot select different peer versions.
+  Resolve `cross-spawn` to 7.1.2 in both lockfiles and web's `ws` to 8.23.2 to clear the high/critical audits.
+- **Gradle (#499, #492, #483, #477, #472):** move the wrapper to 9.9.3, the Ktor catalog to 3.6.2, Jackson to 2.23.0,
+  Flyway to 13.13.0, Logback to 1.6.8, PostgreSQL JDBC to 42.7.15, Swagger Parser to 2.1.49 and Plexus Utils to 4.2.0.
+  Move the OpenTelemetry SDK to 1.68.0 with instrumentation 2.34.0-alpha, Netty to 4.2.21.Final and Exposed to 1.6.1.
+  The locks also capture transitives such as Ktor's Auth0 libraries and Exposed's datetime compatibility artifact.
+  The checksum delta is additive. The new dependency hashes come from an empty Gradle home resolving against Maven
+  Central and the Gradle Plugin Portal, with the same publisher provenance limitation as the initial baseline. The
+  wrapper JAR and distribution match Gradle's published SHA-256 checksums.
+- **PostgreSQL (#485, #490):** stay on 18.6. A managed volume holds the existing cluster in the versioned PostgreSQL
+  18 directory. A major upgrade needs a backup, a data migration and recovery verification before switching the
+  three image pins together. See [PostgreSQL's upgrade guide](https://www.postgresql.org/docs/19/upgrading.html).
 
 ## New dependencies (v0.3.0 M4 commit 11 — the reports SPA)
 
