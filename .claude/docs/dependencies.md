@@ -416,7 +416,15 @@ regenerate locks and checksums.
   digests were read again from the registry. The runtime upgrades `libc-bin`, `libc6` and `locales` to at least
   Ubuntu Noble's fixed revision for [CVE-2026-136270](https://ubuntu.com/security/CVE-2026-136270).
 - **npm (#497, #498, #481):** apply the grouped web and E2E updates and move Vitest and its coverage plugin together
-  to 5.1.2. Resolve `cross-spawn` to 7.1.2 in both lockfiles and web's `ws` to 8.23.2 to clear the high/critical audits.
+  to 5.1.2. Pin all Mantine packages to 9.8.3 so a lock refresh cannot select different peer versions.
+  Resolve `cross-spawn` to 7.1.2 in both lockfiles and web's `ws` to 8.23.2 to clear the high/critical audits.
+- **Gradle (#499, #492, #483, #477, #472):** move the wrapper to 9.9.3, the Ktor catalog to 3.6.2, Jackson to 2.23.0,
+  Flyway to 13.13.0, Logback to 1.6.8, PostgreSQL JDBC to 42.7.15, Swagger Parser to 2.1.49 and Plexus Utils to 4.2.0.
+  Move the OpenTelemetry SDK to 1.68.0 with instrumentation 2.34.0-alpha, Netty to 4.2.21.Final and Exposed to 1.6.1.
+  The locks also capture transitives such as Ktor's Auth0 libraries and Exposed's datetime compatibility artifact.
+  The checksum delta is additive. The new dependency hashes come from an empty Gradle home resolving against Maven
+  Central and the Gradle Plugin Portal, with the same publisher provenance limitation as the initial baseline. The
+  wrapper JAR and distribution match Gradle's published SHA-256 checksums.
 - **PostgreSQL (#485, #490):** stay on 18.6. A managed volume holds the existing cluster in the versioned PostgreSQL
   18 directory. A major upgrade needs a backup, a data migration and recovery verification before switching the
   three image pins together. See [PostgreSQL's upgrade guide](https://www.postgresql.org/docs/19/upgrading.html).
