@@ -128,17 +128,17 @@ every sibling stack can run side by side on one machine; host ports bind to 127.
   verbatim fail-closes at startup (the placeholder JWT value is on the burned list in
   `plugins/Security.kt`).
 
-The root `Dockerfile` is a 3-stage build: (1) Node 24.22.1 builds `web/dist` (`npm ci
---legacy-peer-deps`), (2) Temurin 21.0.13+9 JDK on Ubuntu 24.04 Noble runs `:server:installDist`
+The root `Dockerfile` is a 3-stage build: (1) Node 24.22.3 builds `web/dist` (`npm ci
+--legacy-peer-deps`), (2) Temurin 21.0.13.1+2 JDK on Ubuntu 24.04 Noble runs `:server:installDist`
 with the committed Gradle project and plugin locks, (3) the matching Temurin JRE bundles the
 install image **and** the built SPA, sets `WEB_STATIC_DIR=/app/web` and `KTOR_DEVELOPMENT=false`,
 and runs `bin/server` as an unprivileged uid. The runtime stage upgrades libexpat1, libsqlite3-0,
-perl-base, libssl3t64, libbrotli1, apt and libapt-pkg6.0t64 from Noble's signed repositories and enforces fixed-version floors until the
+perl-base, libssl3t64, libbrotli1, apt, libapt-pkg6.0t64 and the glibc packages from Noble's signed repositories and enforces fixed-version floors until the
 Temurin image includes them. Every external base uses an exact tag and reviewed multi-platform
 manifest digest. The `app` Compose service points the `POSTGRES_*` env vars at the `postgres`
 service host (`postgres:5432` in-network) and waits on its healthcheck. Compose and
 Testcontainers share PostgreSQL 18.6's reviewed digest; Mailpit is pinned to the security-fixed
-1.31.2 image. `.dockerignore` keeps build outputs, every `node_modules`, `.claude/` (in a primary
+1.34.1 image. `.dockerignore` keeps build outputs, every `node_modules`, `.claude/` (in a primary
 checkout that includes each git worktree under `.claude/worktrees/`: the context is ~18 MB instead of ~3.8 GB),
 coverage/Playwright output and `.kotlin/` out of the build context; `.git` is **included** on purpose — the SPA build stage reads the commit sha/timestamp
 from it for the version stamp (see "Build version stamp" in `web/CLAUDE.md`). Note the volume
