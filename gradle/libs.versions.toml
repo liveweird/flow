@@ -13,7 +13,7 @@ detekt = "1.23.8"
 # 1.6.1 (2026-12-11): patch release; keep the forced Docker-backed full-suite gate for this family.
 exposed = "1.6.1"
 flyway = "13.13.0"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kover = "0.9.11"
 logback = "1.6.8"
 opentelemetry = "1.68.0"
