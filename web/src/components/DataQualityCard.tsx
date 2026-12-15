@@ -57,7 +57,7 @@ export default function DataQualityCard({
   scope,
   scopeNote,
   naText,
-  explainValues,
+  explainValues = {},
   children,
 }: {
   id: CardId;

@@ -130,7 +130,7 @@ ships. Dependabot covers none of the pins in the first three rows — bump them 
 | Pin / gate | Where | Bump rule |
 |---|---|---|
 | JDK `21.0.13.1+2` (`actions/setup-java` `java-version`, both Gradle jobs) | `ci.yml` | mise uses `temurin-21.0.13.1+2.0.LTS`, Docker uses `eclipse-temurin:21.0.13.1_2`, and setup-java v6.3 uses `21.0.13+1.2` to request the exact respin and build. A bare three-part version can resolve to a different build from the runner's tool cache. Move all three pins together. `node scripts/check-toolchain-pins.mjs` (an `e2e-static` step) checks the Node pin and the Temurin release and build |
-| Node `24.22.3` (`node-version-file: .nvmrc`, web/e2e-static/e2e jobs) | `.nvmrc` | mirrors `mise.toml`'s `node` and the Dockerfile's `node:24.22.3-alpine` (guarded by the same script); `.nvmrc` holds the bare version, no `v` |
+| Node `24.24.0` (`node-version-file: .nvmrc`, web/e2e-static/e2e jobs) | `.nvmrc` | mirrors `mise.toml`'s `node` and the Dockerfile's `node:24.24.0-alpine` (guarded by the same script); `.nvmrc` holds the bare version, no `v` |
 | Gradle `distributionSha256Sum` | `gradle/wrapper/gradle-wrapper.properties` | the wrapper validates the downloaded distribution against it (CI, local, and the Docker build's `./gradlew --version`). On a Gradle bump take the value from `https://services.gradle.org/distributions/gradle-<version>-bin.zip.sha256` (the `bin` type the URL uses), confirm it against a `shasum -a 256` of the downloaded zip, and change URL and checksum in the same commit |
 | `npm audit --omit=dev --audit-level=high` | `ci.yml` `web` | runtime dependencies only (a dev-tool advisory never reaches the bundle). The LAST step of the job, so an overnight advisory cannot hide the real gate results |
 | `npm audit --audit-level=high` | `ci.yml` `e2e-static` | every e2e dependency is a dev tool, so the whole tree. Also the last step |
@@ -433,6 +433,26 @@ regenerate locks and checksums.
   the backup, data migration and recovery procedure in
   [the PostgreSQL 19 upgrade guide](../../POSTGRES-UPGRADE.md). See
   [PostgreSQL's upgrade guide](https://www.postgresql.org/docs/19/upgrading.html).
+
+## Dependency batch 2026-12-15
+
+- **Node (#503).** Use 24.24.0 for mise, GitHub Actions and the Docker build. The
+  December 9 security release supersedes Dependabot's 24.23.0 target. The Docker Hub
+  index covers Linux amd64 and arm64. [Node.js 24.24.0 release notes](https://nodejs.org/en/blog/release/v24.24.0)
+- **Web (#504–#507).** Pin the Mantine family to 9.9.1 for the CVE-2026-150260 fix. Update Inter
+  to 5.3.2 and move i18next to 27.2.13 with react-i18next 18.0.3. The Data Quality card
+  always supplies an options object to the stricter i18next interpolation overload.
+  Update jest-dom to 8.0.0. [Mantine advisory](https://github.com/advisories/GHSA-4q7f-crxf-x8q7)
+- **Gradle (#508–#510).** Update the Kotlin JVM, multiplatform and serialization plugins to
+  2.5.0 and Plexus Utils to 4.3.0. Reactor BOM 2026.0.0 selects Reactor Core 3.9.0,
+  Reactor Netty 1.4.0 and Reactor Pool 1.3.0. Reactor Netty builds against Netty 4.2.20.
+  Flow applies the Netty 4.2.22.Final security update across the classpath through its BOM.
+  Regenerated the locks and added the new artifact checksums from a fresh Gradle home
+  using Maven Central and the Gradle Plugin Portal, with the baseline's publisher
+  provenance limitation.
+  [Kotlin 2.5.0 release notes](https://kotlinlang.org/docs/whatsnew25.html)
+  [Reactor release train](https://projectreactor.io/docs)
+  [Netty 4.2.22.Final release notes](https://netty.io/news/2026/12/07/4-2-22-Final.html)
 
 ## New dependencies (v0.3.0 M4 commit 11 — the reports SPA)
 
