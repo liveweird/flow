@@ -434,6 +434,26 @@ regenerate locks and checksums.
   [the PostgreSQL 19 upgrade guide](../../POSTGRES-UPGRADE.md). See
   [PostgreSQL's upgrade guide](https://www.postgresql.org/docs/19/upgrading.html).
 
+## Dependency batch 2026-12-15
+
+- **Node (#503).** Use 24.24.0 for mise, GitHub Actions and the Docker build. The
+  December 9 security release supersedes Dependabot's 24.23.0 target. The Docker Hub
+  index covers Linux amd64 and arm64. [Node.js 24.24.0 release notes](https://nodejs.org/en/blog/release/v24.24.0)
+- **Web (#504–#507).** Pin the Mantine family to 9.9.1 for the CVE-2026-150260 fix. Update Inter
+  to 5.3.2 and move i18next to 27.2.13 with react-i18next 18.0.3. The Data Quality card
+  always supplies an options object to the stricter i18next interpolation overload.
+  Update jest-dom to 8.0.0. [Mantine advisory](https://github.com/advisories/GHSA-4q7f-crxf-x8q7)
+- **Gradle (#508–#510).** Update the Kotlin JVM, multiplatform and serialization plugins to
+  2.5.0 and Plexus Utils to 4.3.0. Reactor BOM 2026.0.0 selects Reactor Core 3.9.0,
+  Reactor Netty 1.4.0 and Reactor Pool 1.3.0. Reactor Netty builds against Netty 4.2.20.
+  Flow applies the Netty 4.2.22.Final security update across the classpath through its BOM.
+  Regenerated the locks and added the new artifact checksums from a fresh Gradle home
+  using Maven Central and the Gradle Plugin Portal, with the baseline's publisher
+  provenance limitation.
+  [Kotlin 2.5.0 release notes](https://kotlinlang.org/docs/whatsnew25.html)
+  [Reactor release train](https://projectreactor.io/docs)
+  [Netty 4.2.22.Final release notes](https://netty.io/news/2026/12/07/4-2-22-Final.html)
+
 ## New dependencies (v0.3.0 M4 commit 11 — the reports SPA)
 
 All four are `/web` runtime dependencies, installed with `npm install --legacy-peer-deps` (the
