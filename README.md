@@ -28,6 +28,8 @@ not who is busy.
   Costs (man-days logged, the foreign-work share, by activity type and work category); and **Code activity**, a team's merge-request flow over the connected GitLab with its members' volumes as context; and **Tasks and code**, the done tasks of a team or domain against the merge requests that name them by Jira issue key. The **Deep dive** lays plan, approximate earned value and cost per
   task and day side by side for work selected by sprints of a domain or by epics, drilling months → weeks → days and epics → tasks. The Home page is the overview of up to
   three picked teams (one request: last sprint, granularity, PRED, work in progress, delivery and data quality, each beside the previous 90 days). See `.claude/docs/reports.md`.
+- **Guided tutorials** are available from the help icon just left of search. Open the guide for
+  the current sidebar entry, or choose **All tutorials** to browse the guides and take a quick app tour.
 - **Jira Cloud ingestion** (v0.2.0) — ADMIN-managed connections (a service account's scoped,
   read-only API token, encrypted at rest), scheduled and on-demand syncs into a raw store with
   resumable cursors, a daily reconcile, a neutral normalized layer (status/field intervals,

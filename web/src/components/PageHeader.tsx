@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 import { Anchor, Group, Stack, Text, Title } from "@mantine/core";
 import { IconArrowLeft } from "@tabler/icons-react";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 
 /**
  * Every page's first row (v1.19.0): the title (an `order={2}` heading — the name tests and
@@ -23,6 +23,7 @@ export default function PageHeader({
   actions?: ReactNode;
   toolbar?: ReactNode;
 }) {
+  const { pathname } = useLocation();
   return (
     <Stack gap="sm">
       <Stack gap={4}>
@@ -36,7 +37,7 @@ export default function PageHeader({
                 </Group>
               </Anchor>
             )}
-            <Title order={2}>{title}</Title>
+            <Title order={2} data-tour="page-heading" data-tour-path={pathname}>{title}</Title>
           </Stack>
           {actions && (
             <Group gap="sm" wrap="wrap">

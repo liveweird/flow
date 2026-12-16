@@ -84,14 +84,14 @@ export default function CommandPalette() {
   return (
     <>
       {/* No aria-label on the wide trigger: its name is its visible words (WCAG 2.5.3 Label in Name); only the icon-only one needs a label. */}
-      <UnstyledButton className={classes.paletteTrigger} visibleFrom="sm" onClick={palette.open}>
+      <UnstyledButton className={classes.paletteTrigger} visibleFrom="sm" onClick={palette.open} data-tour="search">
         <IconSearch size={16} />
         <Text component="span" size="sm" inherit>
           {t("appShell.palette.placeholder")}
         </Text>
         <Kbd size="xs">{shortcut}</Kbd>
       </UnstyledButton>
-      <ActionIcon hiddenFrom="sm" size="lg" aria-label={t("appShell.palette.open")} onClick={palette.open}>
+      <ActionIcon hiddenFrom="sm" size="lg" aria-label={t("appShell.palette.open")} onClick={palette.open} data-tour="search">
         <IconSearch size={18} />
       </ActionIcon>
       <Spotlight

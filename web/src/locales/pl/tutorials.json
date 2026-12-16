@@ -1,0 +1,254 @@
+{
+  "label": "Przewodniki",
+  "launch": "Jak działa ta strona",
+  "browse": "Wszystkie przewodniki",
+  "quickTour": "Szybkie wprowadzenie",
+  "progress": "Krok {{current}} z {{total}}",
+  "back": "Wstecz",
+  "next": "Dalej",
+  "done": "Zakończ",
+  "close": "Zamknij przewodnik",
+  "app": {
+    "welcome": {
+      "title": "Poznaj Flow",
+      "body": "Zobacz, jak postępuje praca, gdzie czeka i które sygnały warto sprawdzić. Za pomocą ikony pomocy możesz w dowolnej chwili wrócić do wprowadzenia lub wybrać przewodnik po stronie."
+    },
+    "navigation": {
+      "title": "Przejdź do wybranego widoku",
+      "body": "Menu boczne grupuje odnośniki w sekcjach Przegląd, Raporty i Administracja. Na telefonie otworzysz je przyciskiem menu. Na szerszym ekranie przycisk paska bocznego przełącza widok między etykietami a ikonami."
+    },
+    "search": {
+      "title": "Przejdź prosto do raportu",
+      "body": "Otwórz wyszukiwanie lub użyj skrótu Ctrl+K (⌘K na Macu). Wpisz nazwę raportu, zakładki lub strony, aby do niej przejść."
+    },
+    "account": {
+      "title": "Dostosuj Flow do siebie",
+      "body": "W menu konta zmienisz język lub wygląd, sprawdzisz nowości, zmienisz hasło lub się wylogujesz."
+    }
+  },
+  "features": {
+    "home": {
+      "overview": {
+        "title": "Zacznij od zespołów",
+        "body": "Strona główna pokazuje obok siebie maksymalnie trzy zespoły. Wybierz te, których wyniki chcesz śledzić. Przeglądarka zapamięta Twój wybór."
+      },
+      "actions": {
+        "title": "Sprawdź, skąd wynika zmiana",
+        "body": "Strzałki porównują ostatnie 90 dni z poprzednimi 90 dniami. Otwórz tytuł sekcji, aby przejść do pełnego raportu, lub kliknij dwukrotnie słupek, aby zobaczyć zadania uwzględnione w wyniku."
+      }
+    },
+    "reportsDelivery": {
+      "overview": {
+        "title": "Prześledź dostarczanie pracy",
+        "body": "Ta grupa raportów łączy zakres przyjęty do sprintu, jego zmiany, ukończoną pracę i czas dostarczenia. Przechodź między kartami, aby śledzić ten sam przepływ od zobowiązania do wyniku."
+      },
+      "actions": {
+        "title": "Wybierz porównywalny zakres",
+        "body": "Najpierw wybierz okres i zespół, a potem zawęź dane do osoby lub użyj innych dostępnych filtrów. Słupki i liczby w tabelach pozwalają sprawdzić poszczególne elementy. Migawki sprintów pokazują pracę przypisaną do sprintu, a sumy okresu grupują pracę według dat."
+      }
+    },
+    "reportsEstimation": {
+      "overview": {
+        "title": "Zrozum szacunki",
+        "body": "Te raporty pokazują wielkość i trafność szacunków, późniejsze korekty oraz zależność między zalogowanym czasem a czasem trwania pracy. Karty rozdzielają szacunki zadań i epików oraz wyraźnie wskazują, czy wartość pochodzi ze startu, czy z zakończenia."
+      },
+      "actions": {
+        "title": "Spójrz poza średnią",
+        "body": "Wybierz porównywalny zakres pracy. Sprawdź, ile elementów raport mógł uwzględnić i ile znalazło się w długim ogonie rozkładu. Otwórz słupek lub liczbę w tabeli, aby przejrzeć elementy stojące za nietypowym wynikiem."
+      }
+    },
+    "reportsCost": {
+      "overview": {
+        "title": "Zobacz, na co poszedł wysiłek",
+        "body": "Koszty pokazują osobodni zalogowane przez członków i członkinie wybranego zespołu, w podziale na typ aktywności i kategorię pracy. Udział pracy zewnętrznej wskazuje wysiłek zalogowany poza pracą tego zespołu."
+      },
+      "actions": {
+        "title": "Przejdź od kosztu do pracy",
+        "body": "Wybierz okres i zespół, a opcjonalnie także jedną osobę. Kliknij wycinek wykresu lub liczbę obok niego, aby otworzyć zadania składające się na ten koszt."
+      }
+    },
+    "reportsFlow": {
+      "overview": {
+        "title": "Znajdź pracę, która czeka",
+        "body": "Ta grupa śledzi bieżącą i historyczną pracę w toku, oszacowany backlog, wiek WIP, czas zablokowania i postęp epików. Łącz informacje z kart, aby powiązać zapas pracy, opóźnienie i ryzyko dostarczenia."
+      },
+      "actions": {
+        "title": "Zawęź zakres i sprawdź elementy",
+        "body": "Wybierz zespół lub domenę, jeśli strona to umożliwia, a potem skorzystaj z filtrów i list elementów. Wykresy historyczne pokazują wybrany okres. Wiek WIP podaje wiek każdego otwartego elementu na dziś."
+      }
+    },
+    "reportsDataQuality": {
+      "overview": {
+        "title": "Rozpoznaj ograniczenia danych",
+        "body": "Każda karta opisuje brakujące lub niespójne dane źródłowe i wyjaśnia ich wpływ na inny raport."
+      },
+      "actions": {
+        "title": "Przejdź od wpływu do przykładów",
+        "body": "Ustaw filtry zgodnie z raportem, który weryfikujesz. Sprawdź, na co wpływa każde znalezisko, potem przejrzyj przykładowe przypadki i popraw źródło lub mapowanie, zanim oprzesz decyzję na powiązanej mierze."
+      }
+    },
+    "reportsCompare": {
+      "overview": {
+        "title": "Porównaj dwie osoby w kontekście",
+        "body": "Tabela porównuje dwie osoby we wszystkich zespołach, do których należały w wybranym okresie. Turkusowy znacznik ✓ wyróżnia lepszą porównywalną wartość. Remisy, miary neutralne i zbyt małe próby pozostają bez oznaczenia."
+      },
+      "actions": {
+        "title": "Wybierz osoby i sprawdź liczby",
+        "body": "Wskaż osobę A i osobę B, a potem otwórz dostępne listy elementów, aby sprawdzić liczby. Dane o wolumenie z GitLaba dają kontekst dla wybranego okresu i mają własny zakres."
+      }
+    },
+    "reportsPersonTrend": {
+      "overview": {
+        "title": "Śledź zmianę w czasie",
+        "body": "Każda linia pokazuje miarę jednej osoby w kroczących 90-dniowych oknach, próbkowanych co 14 dni we wszystkich jej zespołach. Znacznik pod tytułem porównuje pierwsze i ostatnie pełne okno zakresu."
+      },
+      "actions": {
+        "title": "Najpierw oceń pokrycie danych",
+        "body": "Wybierz osobę i zakres na tyle długi, by objąć pełne okna. Puste kółka oznaczają częściowe pokrycie danymi. Przerwy sygnalizują brak wartości."
+      }
+    },
+    "reportsCode": {
+      "overview": {
+        "title": "Połącz przepływ kodu z dostarczoną pracą",
+        "body": "Aktywność w kodzie pokazuje, gdzie czekają merge requesty i jak przebiega praca przeglądowa. Zadania i kod łączy ukończone zadania z Jiry z merge requestami i commitami na domyślnej gałęzi, które podają ich klucze zgłoszeń."
+      },
+      "actions": {
+        "title": "Wybierz właściwe pytanie o kod",
+        "body": "W Aktywności w kodzie sprawdzisz, ile trwają merge requesty, jak wyglądają przeglądy i które prace są wciąż otwarte. W widoku Zadania i kod zobaczysz, które ukończone zadania Jira mają powiązane zmiany. Otwórz liczby, aby poznać przykłady."
+      }
+    },
+    "reportsDeepDive": {
+      "overview": {
+        "title": "Zbadaj plan, wartość i koszt",
+        "body": "Analiza szczegółowa umieszcza wartość planowaną, przybliżoną wartość wypracowaną i koszt rzeczywisty na jednej osi w osobodniach. Zbuduj zakres z zadań domeny w wybranych sprintach albo z całych epików."
+      },
+      "actions": {
+        "title": "Rozwiń strukturę pracy",
+        "body": "Użyj macierzy do odczytu dokładnych przedziałów, a widoku Burn-up do skumulowanego przebiegu. Rozwijaj miesiące do tygodni i dni albo epiki do zadań, a potem sprawdź uwagi o pracy, która nie mogła wnieść planu lub wartości wypracowanej."
+      }
+    },
+    "teams": {
+      "overview": {
+        "title": "Zespoły porządkują raportowanie przepływu",
+        "body": "Zespoły określają zakres odpowiedzialności w raportach Flow. Każda osoba może sprawdzić, kto kieruje zespołem i w jakich okresach należały do niego osoby z Jiry. Administratorzy/rki tworzą zespoły i nimi zarządzają."
+      },
+      "actions": {
+        "title": "Otwórz zespół, aby zarządzać jego kontekstem",
+        "body": "Wybierz nazwę zespołu, aby przejrzeć historię członkostwa. Administratorzy/rki mogą zarządzać zespołami, członkostwem i celami kategorii pracy. Kierownik/czka może edytować pojemność swojego zespołu."
+      }
+    },
+    "capacity": {
+      "overview": {
+        "title": "Planuj pojemność zespołu i sprintu",
+        "body": "Pojemność określa, ile osobodni zespół może przeznaczyć na pracę. Wybierz zespół i sprint, aby zobaczyć kalendarz dostępności. Każda osoba może go przeglądać, a zmiany mogą wprowadzać kierownik/czka zespołu i administratorzy/rki."
+      },
+      "actions": {
+        "title": "Ustaw właściwy poziom szczegółowości",
+        "body": "Flow używa najpierw zapisanego kalendarza sprintu, potem domyślnej pojemności zespołu, a na końcu iloczynu liczby członków/kiń i dni roboczych. Święta są zawsze pomijane, a po zapisaniu zmian raporty wkrótce przeliczą się ponownie."
+      }
+    },
+    "publicHolidays": {
+      "overview": {
+        "title": "Spójnie uwzględniaj dni wolne",
+        "body": "Święta są pomijane w dniach roboczych raportów i w obliczeniach pojemności. Są też zablokowane jako dni wolne w kalendarzach sprintów, dzięki czemu jedna wspólna lista zapewnia spójność wszystkich zespołów."
+      },
+      "actions": {
+        "title": "Prowadź kalendarz według lat",
+        "body": "Wybierz rok, aby przejrzeć daty. Administratorzy/rki mogą dodać święto z nazwą i datą lub usunąć istniejące. Flow przeliczy dni robocze po każdej zmianie."
+      }
+    },
+    "flowUsers": {
+      "overview": {
+        "title": "Zarządzaj dostępem do Flow",
+        "body": "Użytkownicy/czki Flow to konta, które mogą logować się do tej aplikacji. Administratorzy/rki ustawiają tożsamość, język i rolę każdej osoby oraz mogą zatwierdzić kwalifikujące się zwykłe konta do logowania jednokrotnego."
+      },
+      "actions": {
+        "title": "Ostrożnie korzystaj z akcji konta",
+        "body": "Utwórz lub edytuj konto, zarządzaj jego flagami funkcji albo zresetuj hasło innej osoby za pomocą akcji wiersza. Wygenerowane hasło jest pokazywane tylko raz, więc skopiuj je przed zamknięciem okna."
+      }
+    },
+    "featureFlags": {
+      "overview": {
+        "title": "Steruj funkcjami dla poszczególnych osób",
+        "body": "Flagi funkcji pozwalają administratorom/rkom włączać lub wyłączać opcjonalną funkcję dla konkretnych użytkowników/czek Flow. Zmiany zaczynają działać przy następnym logowaniu lub odświeżeniu tokenu, co może potrwać do 15 minut."
+      },
+      "actions": {
+        "title": "Filtruj przed zmianą zbiorczą",
+        "body": "Wybierz funkcję i stan, a następnie przełącz ją dla jednej osoby albo zastosuj zmianę do wszystkich kont pasujących do bieżących filtrów. Potwierdzenie podaje, ile kont rzeczywiście się zmieni."
+      }
+    },
+    "dataSources": {
+      "overview": {
+        "title": "Połącz Flow z danymi o dostarczaniu",
+        "body": "Administratorzy/rki zarządzają połączeniami z Jira Cloud i samodzielnie hostowanym GitLabem. Każde połączenie ma własny zakres danych, datę początkową historii i harmonogram synchronizacji."
+      },
+      "actions": {
+        "title": "Otwórz połączenie, aby nim zarządzać",
+        "body": "Wybierz jego nazwę, aby sprawdzić stan i zadania synchronizacji, przejrzeć profil danych oraz przejść do konfiguracji właściwej dla źródła. Włączone źródło możesz zsynchronizować, uzgodnić lub przetworzyć ponownie, gdy zapisane dane wymagają aktualizacji."
+      }
+    },
+    "metricsSettings": {
+      "overview": {
+        "title": "Zdefiniuj reguły raportowania jednostki",
+        "body": "Te globalne ustawienia określają kalendarz i progi używane do wyliczania każdego raportu metryk przepływu. Obejmują strefę czasową, tydzień roboczy, przeliczanie osobodni, progi próby i horyzont historii."
+      },
+      "actions": {
+        "title": "Sprawdź wpływ przed zapisaniem",
+        "body": "Zapis dotyczy całej jednostki i powoduje, że raporty wkrótce przeliczają się ponownie. Święta są prowadzone na osobnej stronie, a ograniczenie historii ukrywa starszą pracę w raportach, zachowując zapisane dane."
+      }
+    },
+    "serviceTokens": {
+      "overview": {
+        "title": "Przyznaj integracji dostęp tylko do odczytu",
+        "body": "Tokeny usługowe pozwalają innym aplikacjom, takim jak Astrolabe, odczytywać integracyjne API Flow. Nadaj każdemu tokenowi czytelną nazwę i wybierz termin wygaśnięcia zgodny z cyklem życia aplikacji, która go używa."
+      },
+      "actions": {
+        "title": "Od razu skopiuj sekret",
+        "body": "Flow pokazuje sekret nowego tokenu tylko raz i przechowuje wyłącznie jego skrót, dlatego skopiuj go przed zamknięciem panelu. Sprawdzaj wygaśnięcie i ostatnie użycie, a token unieważnij, aby natychmiast odciąć dostęp."
+      }
+    }
+  },
+  "figures": {
+    "homeWindows": {
+      "caption": "Porównanie okresów na stronie głównej",
+      "first": "Poprzednie 90 dni",
+      "second": "Ostatnie 90 dni"
+    },
+    "sprintScope": {
+      "caption": "Sprint od początku do końca",
+      "first": "Początkowe zobowiązanie",
+      "second": "Zmiany zakresu",
+      "third": "Dostarczona praca"
+    },
+    "workItemFlow": {
+      "caption": "Przykładowy przebieg zadania",
+      "first": "Aktywna praca",
+      "second": "Oczekiwanie",
+      "third": "Wznowienie pracy"
+    },
+    "rollingWindows": {
+      "caption": "Dwa kolejne punkty trendu",
+      "first": "Pierwsze okno 90 dni",
+      "second": "Kolejne okno 90 dni",
+      "offset": "Przesunięcie okna o 14 dni →"
+    },
+    "issueLink": {
+      "caption": "Powiązanie merge requesta z zadaniem Jira",
+      "first": "Klucz zadania Jira",
+      "second": "Tytuł lub gałąź źródłowa merge requesta",
+      "third": "Zadania i kod"
+    },
+    "effortMeasures": {
+      "caption": "Trzy miary na jednej osi czasu",
+      "first": "Wartość planowana",
+      "second": "Przybliżona wartość wypracowana",
+      "third": "Koszt rzeczywisty"
+    },
+    "syncPipeline": {
+      "caption": "Jak dane ze źródeł trafiają do raportu",
+      "first": "Jira lub GitLab",
+      "second": "Synchronizacja i przetwarzanie",
+      "third": "Raporty"
+    }
+  }
+}

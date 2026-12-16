@@ -74,7 +74,7 @@ inventing new ones.
   and honours a choice saved under `flow.viewSettings.appShell.navCollapsed`. Rail links
   keep their accessible name and tooltip. The mobile Burger opens a modal navigation drawer
   with full labels, focus trapping, and dismissal by Escape, backdrop, or navigation.
-- **The shell header** is 48px: brand, the `CommandPalette` trigger, and the `UserMenu` (avatar →
+- **The shell header** is 48px: brand, the contextual tutorial button, the `CommandPalette` trigger, and the `UserMenu` (avatar →
   identity from `GET /flow-users/{id}` under the `["flowUser", id]` key, language, theme as a three-state
   SegmentedControl, Change password, Changelog with the what's-new badge, for an ADMIN a "Telemetry panel" toggle, Sign out). The version
   stamp stays in the sidebar footer. **`components/CommandPalette.tsx`** wraps
@@ -82,6 +82,15 @@ inventing new ones.
   a module-level store (`utils/commandPalette.ts`): the session's pages, plus an ADMIN-only show/hide action for the telemetry panel. No
   `highlightQuery` — it splits labels into `<mark>` fragments that role/name locators cannot
   match.
+- **Guided tutorials** use the help icon immediately before search. A sidebar route opens its
+  guide in place, including the route's report tabs or detail pages. **All tutorials** opens the
+  library from any guide. Pages outside the sidebar open the library directly. The library uses
+  the same sidebar groups and permission checks and includes a quick introduction to the shell.
+  Add both languages in `locales/{en,pl}/tutorials.json` when adding a sidebar entry. The locale
+  key suffix must match the navigation label suffix. The Joyride runner (ported from Toadie)
+  loads on demand and uses stable `data-tour` anchors on shell controls and `PageHeader`.
+  Keep the copy useful in a centered fallback for hidden or missing anchors. Tutorials are
+  read-only, replayable, and return keyboard focus to the help icon when dismissed.
 - **Page chrome**: every page is a `Stack gap="md"` on the canvas starting with
   `components/PageHeader.tsx` (`title` → the `order={2}` heading tests locate, `description?`,
   `backTo?`, right-aligned `actions?` — the ONE place a page's primary "New …" button lives — and
@@ -245,7 +254,7 @@ are English (THE default and fallback everywhere) and Polish. All user-facing st
 `const { t } = useTranslation()` / `<Trans>` — **no hardcoded UI text**. Conventions:
 
 - **Resources** live in `src/locales/{en,pl}/<area>.json`, one file per area (`appShell`, `auth`, `capacity`,
-  `changelog`, `codeIdentities`, `common`, `dataSources`, `flowUsers`, `home`, `metrics`, `publicHolidays`, `reports`, `serviceTokens`, `teams`, `telemetry`); `i18n.ts` merges them into a single
+  `changelog`, `codeIdentities`, `common`, `dataSources`, `flowUsers`, `home`, `metrics`, `publicHolidays`, `reports`, `serviceTokens`, `teams`, `telemetry`, `tutorials`); `i18n.ts` merges them into a single
   `translation` namespace, so keys read `area.key` (e.g. `t("auth.signIn")`). Only EN is
   statically imported — its typed `en` tree is the key canon AND the runtime fallback; every other
   language is auto-discovered from `locales/<lang>/` via `import.meta.glob`. Bundles are eager on

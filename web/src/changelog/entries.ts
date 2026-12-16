@@ -17,6 +17,16 @@ interface ChangelogEntry {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    version: "1.59.0",
+    date: "2026-12-16",
+    en: `**Guided tutorials for Flow.**
+
+Select the help icon next to search to learn how the current page works. Every sidebar entry has a guide, and selected steps use diagrams to explain how to read the reports or how source data reaches them. Open All tutorials to find another guide or take a quick app tour, in English or Polish.`,
+    pl: `**Przewodniki po Flow.**
+
+Wybierz ikonę pomocy obok wyszukiwarki, aby dowiedzieć się, jak działa bieżąca strona. Każda pozycja menu bocznego ma własny przewodnik, a wybrane kroki zawierają diagramy pomagające czytać raporty lub zrozumieć, jak trafiają do nich dane. Wybierz Wszystkie przewodniki, aby przejść do innego tematu lub skorzystać z szybkiego wprowadzenia po polsku lub angielsku.`,
+  },
+  {
     version: "1.58.0",
     date: "2026-12-01",
     en: `**Optional sign-in with Okta.**
