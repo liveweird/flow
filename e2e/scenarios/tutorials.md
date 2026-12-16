@@ -38,3 +38,11 @@
 
 - **Every tutorial sentence and diagram label** — EN/PL locale parity checks that each string has a translation. This blackbox journey samples visual aids and checks that every sidebar entry appears in the library.
 - **A regular user's reduced library** — tutorial availability is derived from the same permission-filtered navigation model; its unit coverage pins the filtering, while this administrator journey is the only session that can prove all sidebar sections in one read-only test.
+
+## Reference views
+
+These screenshots use an example workspace.
+
+![The desktop tutorial library with Overview, Reports, and Administration guides](images/tutorial-library.png)
+
+![A dark-mode mobile guide with a diagram showing active work, waiting, and resumed work](images/tutorial-flow-mobile.png)
