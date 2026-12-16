@@ -1,4 +1,5 @@
 import type { ParseKeys } from "i18next";
+import type { en } from "../i18n";
 import {
   IconAdjustments,
   IconCalendarOff,
@@ -45,10 +46,14 @@ export type NavLeaf = {
   keywords?: ReadonlyArray<string>;
 };
 
+// Every sidebar entry has a guide with the same key suffix. Account and palette-only
+// entries can still use any translated label.
+type SidebarLeaf = NavLeaf & { label: `appShell.nav.${keyof typeof en.tutorials.features}` };
+
 /** A labelled, always-open block of leaves — a section, never a collapsible group. */
 export type NavSection = {
   label: ParseKeys;
-  items: ReadonlyArray<NavLeaf>;
+  items: ReadonlyArray<SidebarLeaf>;
 };
 
 /** The Home route — everyone lands here after sign-in. */

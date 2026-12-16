@@ -171,6 +171,12 @@ the same commit** — this list is the coverage map, the scenario file is the de
 - [`shell.spec.ts`](scenarios/shell.md) — the app shell chrome: the icon rail collapses/expands
   the navbar and remembers the choice across reload; the account menu's theme control switches
   the color scheme and persists it.
+- [`tutorials.spec.ts`](scenarios/tutorials.md) — read-only guided tutorials launched from the header: the
+  two-step current-page guide and visual aids, the four-step shell tour, focus/keyboard exits, the
+  permission-filtered library with every sidebar leaf in navigation order, lazy cross-page launch,
+  grouped report-child routing with its query preserved, direct library access outside the sidebar,
+  narrow-header placement, an English/Polish sample, and axe checks with visible step controls on
+  a short dark viewport.
 - [`telemetry.spec.ts`](scenarios/telemetry.md) — the ADMIN telemetry panel (Flow's own vital signs, 1.17.0): after the sampler's first sample (awaited through the
   API) the admin opens it from the account menu and reads Memory (the compose app's 768 MB container limit and the share of it), Storage (database and schema
   sizes, the per-data-source estimate) and Sync (a throwaway DISABLED stub data source: "Never", "Disabled"); the open panel and its expanded sections survive a

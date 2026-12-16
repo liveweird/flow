@@ -1,0 +1,254 @@
+{
+  "label": "Tutorials",
+  "launch": "How this page works",
+  "browse": "All tutorials",
+  "quickTour": "Quick app tour",
+  "progress": "Step {{current}} of {{total}}",
+  "back": "Back",
+  "next": "Next",
+  "done": "Done",
+  "close": "Exit tutorial",
+  "app": {
+    "welcome": {
+      "title": "Get oriented in Flow",
+      "body": "Use Flow to see how work moves, where it waits, and which signals need investigation. You can reopen this tour or pick a page guide anytime from the help icon."
+    },
+    "navigation": {
+      "title": "Find your next view",
+      "body": "The sidebar groups links under Overview, Reports, and Administration. Use the menu button to open navigation on a phone. On a wider screen, the sidebar button switches between text labels and icons."
+    },
+    "search": {
+      "title": "Jump straight to a report",
+      "body": "Open search or press Ctrl+K (⌘K on a Mac). Type a report or page name, including any report tab, to jump there."
+    },
+    "account": {
+      "title": "Make Flow yours",
+      "body": "Open the account menu to change the language or appearance, see what is new, manage your password, or sign out."
+    }
+  },
+  "features": {
+    "home": {
+      "overview": {
+        "title": "Start with your teams",
+        "body": "Home shows up to three teams side by side. Pick the teams you want to follow. This browser remembers your selection."
+      },
+      "actions": {
+        "title": "Follow a change to its source",
+        "body": "The arrows compare the latest 90 days with the preceding 90. Open a section title for its full report, or double-click a bar to see the items behind it."
+      }
+    },
+    "reportsDelivery": {
+      "overview": {
+        "title": "Read delivery as a system",
+        "body": "This report group connects what entered a sprint, what changed, what finished and how long delivery took. Move between the tabs to follow the same flow from commitment to outcome."
+      },
+      "actions": {
+        "title": "Choose a comparable scope",
+        "body": "Set the period and team first, then narrow by person or other available filters. Use chart bars and table figures to inspect individual items. Sprint snapshots show work tied to a sprint, while period totals group work by date."
+      }
+    },
+    "reportsEstimation": {
+      "overview": {
+        "title": "Understand the estimates",
+        "body": "These reports show estimate size, accuracy, later adjustments and the relationship between logged time and elapsed work. The tabs distinguish task and epic estimates and clearly state whether the value comes from start or completion."
+      },
+      "actions": {
+        "title": "Look beyond the average",
+        "body": "Filter to a comparable set of work. Check how many items the report could measure and how many fell in the long tail. Drill into a bar or table figure to see the items behind an unusual result."
+      }
+    },
+    "reportsCost": {
+      "overview": {
+        "title": "See where effort went",
+        "body": "Costs shows the man-days logged by a selected team's members, split by activity type and work category. The foreign-work share identifies effort logged outside that team's work."
+      },
+      "actions": {
+        "title": "Trace a cost to its work",
+        "body": "Choose a period and team, and optionally one person. Select a chart slice or the figure beside it to open the tasks that make up that cost."
+      }
+    },
+    "reportsFlow": {
+      "overview": {
+        "title": "Find work that is waiting",
+        "body": "This group follows current and historical work in progress, estimated backlog, aging, blocked time and epic progress. Use the tabs together to connect inventory, delay and delivery risk."
+      },
+      "actions": {
+        "title": "Start with scope, then investigate",
+        "body": "Choose a team or domain where available, then use the page's filters and item lists to investigate. Historical charts use the selected period. Aging WIP measures each open item's age as of today."
+      }
+    },
+    "reportsDataQuality": {
+      "overview": {
+        "title": "Know where figures need caution",
+        "body": "Each card names missing or inconsistent source data and explains how it affects another report."
+      },
+      "actions": {
+        "title": "Work from impact to examples",
+        "body": "Use the filters to match the report you are validating. Read what each finding affects, then inspect its sample cases and fix the source or mapping before relying on the related metric."
+      }
+    },
+    "reportsCompare": {
+      "overview": {
+        "title": "Compare two people in context",
+        "body": "The table compares two people across every team they belonged to in the selected period. Teal checks mark the better comparable value; ties, neutral measures and insufficient samples stay unmarked."
+      },
+      "actions": {
+        "title": "Pick peers and inspect the evidence",
+        "body": "Choose person A and person B, then open available item lists to inspect the numbers. GitLab volume figures provide context across the selected period and use their own scope."
+      }
+    },
+    "reportsPersonTrend": {
+      "overview": {
+        "title": "Follow change over time",
+        "body": "Each line tracks one person's metric through rolling 90-day windows, sampled every 14 days across their teams. The marker below a title compares the first and last complete windows in the range."
+      },
+      "actions": {
+        "title": "Read coverage before direction",
+        "body": "Pick a person and a range long enough to contain complete windows. Hollow points have partial data coverage. Gaps indicate missing values."
+      }
+    },
+    "reportsCode": {
+      "overview": {
+        "title": "Connect code flow with delivered work",
+        "body": "Code activity shows where merge requests wait and how review work flows. Tasks and code links finished Jira tasks to merge requests and default-branch commits that name their issue keys."
+      },
+      "actions": {
+        "title": "Choose the right code question",
+        "body": "Use Code activity to see how long merge requests take, how they are reviewed, and which are still open. Use Tasks and code to see how completed Jira tasks link to changes, then open the figures for examples."
+      }
+    },
+    "reportsDeepDive": {
+      "overview": {
+        "title": "Inspect plan, value and cost",
+        "body": "Deep dive puts planned value, approximate earned value and actual cost on one man-day timeline. Build the scope from a domain's tasks in selected sprints or from whole epics."
+      },
+      "actions": {
+        "title": "Expand the shape of the work",
+        "body": "Use the matrix for exact buckets and the burn-up view for cumulative movement. Expand months into weeks and days or epics into tasks, then read the notes for work that could not contribute a plan or earned value."
+      }
+    },
+    "teams": {
+      "overview": {
+        "title": "Teams organize flow reporting",
+        "body": "Teams are the ownership units used throughout Flow's reports. Everyone can open a team and see its manager and dated Jira memberships; administrators create and maintain the teams."
+      },
+      "actions": {
+        "title": "Open a team to manage its context",
+        "body": "Select a team name to review its membership history. Administrators can maintain teams, memberships, and work-category targets. The assigned manager can edit that team's capacity."
+      }
+    },
+    "capacity": {
+      "overview": {
+        "title": "Plan capacity by team and sprint",
+        "body": "Capacity expresses how many man-days a team can contribute. Choose a team and sprint to see the availability calendar; everyone can read it, while the team's manager and administrators can edit it."
+      },
+      "actions": {
+        "title": "Set the right level of detail",
+        "body": "Flow uses a saved sprint calendar first, then the team's default capacity, then members × working days. Public holidays are always excluded, and saving changes makes the reports re-derive shortly."
+      }
+    },
+    "publicHolidays": {
+      "overview": {
+        "title": "Keep non-working days consistent",
+        "body": "Public holidays are excluded from report working days and from capacity calculations. They are also locked off in sprint calendars, so one shared list keeps every team consistent."
+      },
+      "actions": {
+        "title": "Maintain the calendar by year",
+        "body": "Choose a year to review its dates. Administrators can add a holiday with a name and a date or remove an existing one. Flow recalculates working days after either change."
+      }
+    },
+    "flowUsers": {
+      "overview": {
+        "title": "Manage access to Flow",
+        "body": "Flow users are the accounts that can sign in to this application. Administrators set each person's identity, language and role, and may approve eligible regular accounts for single sign-on."
+      },
+      "actions": {
+        "title": "Use account actions carefully",
+        "body": "Create or edit an account, manage its feature flags, or reset another user's password from the row actions. A generated password is shown only once, so copy it before closing the reveal window."
+      }
+    },
+    "featureFlags": {
+      "overview": {
+        "title": "Control features per user",
+        "body": "Feature flags let administrators enable or disable an optional capability for individual Flow users. Changes take effect at the user's next sign-in or token refresh, which can take up to 15 minutes."
+      },
+      "actions": {
+        "title": "Filter before a bulk change",
+        "body": "Choose a feature and state, then toggle one user or apply the change to every account matching the current filters. The confirmation states how many accounts will actually change."
+      }
+    },
+    "dataSources": {
+      "overview": {
+        "title": "Connect Flow to delivery data",
+        "body": "Data sources are administrator-managed Jira Cloud and self-managed GitLab connections. Each connection defines its own scope, history range and synchronization schedule."
+      },
+      "actions": {
+        "title": "Open a connection to operate it",
+        "body": "Select its name to review sync status and jobs, inspect the data profile and reach source-specific configuration. You can synchronize, reconcile or reprocess an enabled source when its stored data needs updating."
+      }
+    },
+    "metricsSettings": {
+      "overview": {
+        "title": "Define the unit's reporting rules",
+        "body": "These global settings control the calendar and thresholds used to derive every flow-metrics report. They include the time zone, working week, man-day conversion, sample thresholds and history horizon."
+      },
+      "actions": {
+        "title": "Review the impact before saving",
+        "body": "A save applies to the whole unit and makes reports re-derive shortly. Public holidays are maintained on their own page, and limiting history hides older work from reports while retaining the stored data."
+      }
+    },
+    "serviceTokens": {
+      "overview": {
+        "title": "Grant read-only integration access",
+        "body": "Service tokens let other applications, such as Astrolabe, read Flow's integration API. Give each token a clear name and choose an expiry that matches the consumer's lifecycle."
+      },
+      "actions": {
+        "title": "Copy the secret immediately",
+        "body": "Flow shows a new token secret only once and stores only its hash, so copy it before closing the panel. Review expiry and last-use information, and revoke a token to stop its access immediately."
+      }
+    }
+  },
+  "figures": {
+    "homeWindows": {
+      "caption": "How Home compares periods",
+      "first": "Preceding 90 days",
+      "second": "Latest 90 days"
+    },
+    "sprintScope": {
+      "caption": "Reading a sprint from start to finish",
+      "first": "Initial commitment",
+      "second": "Scope changes",
+      "third": "Work delivered"
+    },
+    "workItemFlow": {
+      "caption": "Example of a work item moving through stages",
+      "first": "Active work",
+      "second": "Waiting",
+      "third": "Active work resumes"
+    },
+    "rollingWindows": {
+      "caption": "Two consecutive points on the trend",
+      "first": "First 90-day window",
+      "second": "Next 90-day window",
+      "offset": "Window shifts by 14 days →"
+    },
+    "issueLink": {
+      "caption": "How a merge request links to a Jira task",
+      "first": "Jira issue key",
+      "second": "Merge request title or source branch",
+      "third": "Tasks and code"
+    },
+    "effortMeasures": {
+      "caption": "Three readings on the same timeline",
+      "first": "Planned value",
+      "second": "Approximate earned value",
+      "third": "Actual cost"
+    },
+    "syncPipeline": {
+      "caption": "How source data reaches a report",
+      "first": "Jira or GitLab",
+      "second": "Sync and process",
+      "third": "Reports"
+    }
+  }
+}

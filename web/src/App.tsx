@@ -13,6 +13,7 @@ import LegacyVelocityRedirect from "./components/LegacyVelocityRedirect";
 import LoadingBlock from "./components/LoadingBlock";
 import ScrollToTop from "./components/ScrollToTop";
 import TelemetryPanelCrash from "./components/TelemetryPanelCrash";
+import TutorialButton from "./components/TutorialButton";
 import UserMenu from "./components/UserMenu";
 import VersionStamp from "./components/VersionStamp";
 import ErrorBoundary, { RouteErrorBoundary } from "./components/ErrorBoundary";
@@ -185,6 +186,7 @@ function Shell() {
               size="sm"
               aria-label={t("appShell.toggleMobileNav")}
               aria-expanded={opened}
+              data-tour="navigation"
             />
             {/* Sits beside the Burger, where the nav it toggles lives. */}
             <Tooltip label={t("appShell.toggleNav")} position="right" withinPortal>
@@ -194,6 +196,7 @@ function Shell() {
                 onClick={() => setNavCollapsed(!navCollapsed)}
                 aria-label={t("appShell.toggleNav")}
                 data-expanded={!navCollapsed || undefined}
+                data-tour="navigation"
               >
                 {navCollapsed ? (
                   <IconLayoutSidebarLeftExpand size={18} />
@@ -208,6 +211,7 @@ function Shell() {
             </Text>
           </Group>
           <Group gap="sm" wrap="nowrap">
+            <TutorialButton sections={sections} activeTo={activeTo} />
             <CommandPalette />
             <UserMenu />
           </Group>

@@ -98,7 +98,7 @@ export default function UserMenu() {
         <Menu.Target>
           {/* No aria-label: the name is the visible name plus a visually hidden "Account menu" (WCAG 2.5.3 Label in Name — a label
               that replaces the visible words fails axe's label-content-name-mismatch). The initials are decoration for the name beside them. */}
-          <UnstyledButton px={4} py={2}>
+          <UnstyledButton px={4} py={2} data-tour="account">
             <Group gap={6} wrap="nowrap">
               <Avatar size={28} radius="xl" color="flow" variant="light" aria-hidden>
                 {initials(name)}
