@@ -11,7 +11,7 @@ detekt = "1.23.8"
 # JSON functions are now bound parameters); Flow uses none of them, the full suite passed on it.
 # 1.6.0 (2026-10-24): R2DBC DAO + bug fixes, no breaking changes listed, no transitive moves; full suite passed twice.
 # 1.6.1 (2026-12-11): patch release; keep the forced Docker-backed full-suite gate for this family.
-exposed = "1.6.1"
+exposed = "1.6.2"
 flyway = "13.13.0"
 # 2.5.0 (2026-12-02) raises the compiler runtime floor to JDK 17 and enables the
 # Build Tools API for metadata targets; Flow builds on JDK 21 and verifies the JVM + KMP paths.
