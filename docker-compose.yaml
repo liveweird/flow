@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:19.0-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
+    image: postgres:19.0-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     container_name: flow-postgres
     restart: unless-stopped
     environment:
@@ -28,7 +28,7 @@ services:
   mailpit:
     # Local mail catcher for the demo: password-reset and MFA email lands here.
     # Read it at http://localhost:8028 (8025/8026/8027 belong to other local stacks).
-    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     container_name: flow-mailpit
     restart: unless-stopped
     ports:
@@ -44,7 +44,7 @@ services:
     # WireMock scenario to see a day of deltas: `curl -X PUT
     # http://localhost:8094/__admin/scenarios/jira-day2/state -d '{"state":"day2"}'`. See
     # sample-data/README.md for the full stub contract.
-    image: wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+    image: wiremock/wiremock:3.13.3-1@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
     container_name: flow-jira-stub
     restart: unless-stopped
     command: ["--disable-banner", "--max-request-journal-entries=1000"]
@@ -64,7 +64,7 @@ services:
     # force-push, master -> main, a deleted MR, a project moved out of the groups, a new project): `curl -X PUT
     # http://localhost:8095/__admin/scenarios/gitlab-day2/state -d '{"state":"day2"}'`. See sample-data/README.md "GitLab stub".
     # The app reaches it through GITLAB_STUB_BASE_URL (below); it is also reachable from the host for curl and the self-test.
-    image: wiremock/wiremock:3.13.2@sha256:0d4ecb3e4dc8213fd7a4d37d6a78f6e6b553a6d2e15bd51b0999781282ac61b3
+    image: wiremock/wiremock:3.13.3-1@sha256:69813a9bda7dc3b9761d009a93bc7ea1cd716d148eb0616572faba9b6cc079a3
     container_name: flow-gitlab-stub
     restart: unless-stopped
     command: ["--disable-banner", "--max-request-journal-entries=1000"]

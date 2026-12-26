@@ -25,8 +25,9 @@ import kotlin.test.assertTrue
 
 /**
  * The defences against a backend left holding its transaction by a client that stopped talking to it (`build-times.md`
- * WHY 24, `.claude/docs/persistence.md` "Connection pool"): `LeakedSocketGuard.kt` (r2dbc-postgresql 1.1.3 leaves the socket
- * open after a "Response queue is full") and the pool's `idle_in_transaction_session_timeout`. Each test builds its own
+ * WHY 24, `.claude/docs/persistence.md` "Connection pool"): `LeakedSocketGuard.kt` (r2dbc-postgresql 1.1.3 left the socket
+ * open after a "Response queue is full"; 1.1.4 closes it itself) and the pool's
+ * `idle_in_transaction_session_timeout`. Each test builds its own
  * small pool under a unique `application_name` and watches its backends from a plain JDBC session; the row it locks is a
  * team row it seeded itself.
  *
@@ -145,11 +146,12 @@ class LeakedSocketGuardTest {
     }
 
     /**
-     * The driver bug the guard works around, pinned on an UNGUARDED connection straight from the driver's factory: when
-     * this fails after a driver upgrade, the upstream fix landed and `LeakedSocketGuard.kt` can go.
+     * The upstream fix (r2dbc-postgresql 1.1.4, its issue 759), pinned on an UNGUARDED connection straight from the driver's
+     * factory: the driver closes the socket itself, so the backend ends and its lock goes. Up to 1.1.3 it stayed `idle in
+     * transaction`, which is what `LeakedSocketGuard.kt` works around; red here means the leak is back and the guard is needed.
      */
     @Test
-    fun `without the guard the driver leaves the backend holding its transaction`() = runBlocking {
+    fun `without the guard the driver itself ends the backend of a broken connection`() = runBlocking {
         PostgresTestSupport.ensureMigrated()
         val appName = "flow-unguarded-${UUID.randomUUID()}"
         val team = TestTeams.seed("unguarded-${UUID.randomUUID()}")
@@ -161,12 +163,12 @@ class LeakedSocketGuardTest {
             injectResponseQueueOverflow(connection)
             assertFalse(connection.validate(io.r2dbc.spi.ValidationDepth.LOCAL).awaitSingle(), "the driver considers it closed")
             runCatching { connection.close().awaitFirstOrNull() }
-            delay(UNGUARDED_SETTLE_MS)
-            assertEquals(listOf("idle in transaction"), backendStates(appName), "r2dbc-postgresql no longer leaks the socket?")
-            assertFalse(foreignSessionCanLock(team, waitMillis = 500), "the leaked backend still holds the row lock")
+            val left = awaitNoBackend(appName, withinMillis = 10_000)
+            assertTrue(left.isEmpty(), "r2dbc-postgresql leaks the socket of a broken connection again; still there: $left")
+            assertTrue(foreignSessionCanLock(team, waitMillis = 5_000), "the row lock must be released with the backend")
         } finally {
-            // A healthy connection (an assertion failed before the injection, or a fixed driver) closes and rolls back here; a
-            // leaked one is a no-op close, so the guard's own cleanup ends its backend. Either way no FOR UPDATE outlives the test.
+            // A healthy connection (an assertion failed before the injection) closes and rolls back here; if the leak ever
+            // returns, close is a no-op and the guard's own cleanup ends the backend. Either way no FOR UPDATE outlives the test.
             runCatching { connection.close().awaitFirstOrNull() }
             LeakedSockets.closeIfLeaked(connection)
             awaitNoBackend(appName, withinMillis = 10_000)
@@ -225,7 +227,6 @@ class LeakedSocketGuardTest {
     private companion object {
         const val LOCK_NOT_AVAILABLE = "55P03"
         const val POLL_MS = 100L
-        const val UNGUARDED_SETTLE_MS = 1_000L
         const val IDLE_TIMEOUT_S = 2L
         const val IDLE_MARGIN_MS = 1_500L
     }

@@ -200,7 +200,7 @@ curl -X PUT http://localhost:8094/__admin/scenarios/jira-day2/state -H 'Content-
 
 The stub lives at `jira-stub/{mappings,__files}` (standard WireMock: each `mappings/*.json` names
 a `bodyFileName` in `__files/`). It's mounted read-only into the `jira-stub` compose service
-(`docker-compose.yaml`, image `wiremock/wiremock:3.13.2`, port `127.0.0.1:8094`, same
+(`docker-compose.yaml`, image `wiremock/wiremock:3.13.3-1`, port `127.0.0.1:8094`, same
 digest-pinning style as Lettuce's `teams-stub`).
 
 - **Gateway shape.** Every authenticated endpoint is served under
