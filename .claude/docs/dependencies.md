@@ -454,6 +454,25 @@ regenerate locks and checksums.
   [Reactor release train](https://projectreactor.io/docs)
   [Netty 4.2.22.Final release notes](https://netty.io/news/2026/12/07/4-2-22-Final.html)
 
+## Dependency batch 2026-12-26
+
+- **Images (#513, #514, #518, #519):** WireMock 3.13.3-1, Mailpit 1.35.1, and new digests for `node:24.24.0-alpine` and
+  `postgres:19.0-alpine` (all three PostgreSQL pins together). Every digest was read again from the registry and matched
+  Dependabot's.
+- **Image CVE:** `images` went red on every pull request over CVE-2026-150246 (HIGH, shadow-utils). The runtime stage now
+  upgrades `login` and `passwd` to at least 1:4.13+dfsg1-4ubuntu3.4. The refreshed `21.0.13.1_2-jre-noble` manifest still
+  ships 3.2, so a new base digest would not have fixed it; the Temurin digests did not move.
+- **npm (#520, #521):** both groups as Dependabot resolved them; `npm audit` reports 0 vulnerabilities in e2e and in web's
+  runtime dependencies.
+- **Gradle (#523, #524):** wrapper 9.9.4 (distribution and wrapper JAR match Gradle's published checksums), Ktor catalog 3.6.3,
+  Flyway 13.15.0, Logback 1.6.10, Jackson 2.23.1, WireMock 3.13.3, Exposed 1.6.2, r2dbc-postgresql 1.1.4, r2dbc-pool 1.0.3 and
+  Reactor BOM 2026.0.1 (reactor-netty 1.4.1, built on Netty 4.2.22, the version already pinned). Apache HttpClient 5.6.6 follows
+  transitively.
+- **r2dbc-postgresql 1.1.4** fixes both driver bugs of `build-times.md` WHY 24 (its issues 759 and 761). `LeakedSocketGuardTest`
+  now pins the fixed behaviour; removing the guard is a `BACKLOG.md` item.
+- **Held back: OpenTelemetry SDK 1.69.1 (#522).** The newest instrumentation BOM, 2.34.0-alpha, pairs with SDK 1.68.0, and the two
+  lines must move together. Take it with the instrumentation release that declares SDK 1.69.x.
+
 ## New dependencies (v0.3.0 M4 commit 11 — the reports SPA)
 
 All four are `/web` runtime dependencies, installed with `npm install --legacy-peer-deps` (the

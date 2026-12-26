@@ -136,8 +136,8 @@ in-network consumers use `postgres:5432`). There is one persistence stack:
   (below the pool, beside the statement-timeout cache) disposes the netty channel after the driver's close when the client is
   closed but the channel is open; the pool's release validation (`LOCAL`) fails such a connection at once and destroys it, so the
   backend ends and its locks go as the failing transaction returns its connection. It reads two private driver fields by
-  reflection; `LeakedSocketGuardTest` pins them AND the driver bug on an unguarded connection (red after an upgrade = the upstream
-  fix landed, delete the guard). (2) `idle_in_transaction_session_timeout`, sent as a startup parameter
+  reflection, pinned by `LeakedSocketGuardTest`. **r2dbc-postgresql 1.1.4 (2026-12-26) closes the socket itself** (its issue 759), which the
+  same test pins on an unguarded connection: the guard is a no-op now and its removal is a `BACKLOG.md` item. (2) `idle_in_transaction_session_timeout`, sent as a startup parameter
   (`postgres.pool.idleInTransactionTimeoutSeconds`, `POSTGRES_POOL_IDLE_IN_TRANSACTION_TIMEOUT_SECONDS`, default 300, 0..86400, 0 = off;
   an operator's own `options=` key in the URL wins; as a startup parameter it also overrides an `ALTER ROLE/DATABASE … SET` of the
   same setting): the server ends any pooled session idle inside a transaction for longer —

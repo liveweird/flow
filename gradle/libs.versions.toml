@@ -11,20 +11,21 @@ detekt = "1.23.8"
 # JSON functions are now bound parameters); Flow uses none of them, the full suite passed on it.
 # 1.6.0 (2026-10-24): R2DBC DAO + bug fixes, no breaking changes listed, no transitive moves; full suite passed twice.
 # 1.6.1 (2026-12-11): patch release; keep the forced Docker-backed full-suite gate for this family.
-exposed = "1.6.1"
-flyway = "13.13.0"
+# 1.6.2 (2026-12-26): patch release, no transitive moves; same full-suite gate.
+exposed = "1.6.2"
+flyway = "13.15.0"
 # 2.5.0 (2026-12-02) raises the compiler runtime floor to JDK 17 and enables the
 # Build Tools API for metadata targets; Flow builds on JDK 21 and verifies the JVM + KMP paths.
 kotlin = "2.5.0"
 kover = "0.9.11"
-logback = "1.6.8"
+logback = "1.6.10"
 opentelemetry = "1.68.0"
 # Netty alignment (2026-09-04, Lettuce): Ktor's engine ships Netty 4.2 while r2dbc-postgresql 1.1.2
 # asks for reactor-netty 1.1.22 (built on 4.1.112) — Gradle lifted the shared modules to 4.2 and left
 # the six DNS/proxy modules only reactor-netty uses at 4.1, a mixed classpath under the driver's
 # hostname resolution. The BOM pins all io.netty modules to one version across Ktor and Reactor.
-# Reactor BOM 2026.0.0 selects reactor-netty 1.4.0, whose published POM pins Netty 4.2.20.
-# Netty 4.2.22.Final stays on the same minor line. Check the Reactor Netty POM when either BOM
+# Reactor BOM 2026.0.1 selects reactor-netty 1.4.1, whose published POM pins Netty 4.2.22, as does
+# Ktor 3.6.3. Check the Reactor Netty POM when either BOM
 # moves. `:server:checkDependencyAlignment` fails on version drift across the Netty modules.
 netty = "4.2.22.Final"
 # The SDK line and the instrumentation line MUST pair (instrumentation BOM 2.34.x -> SDK 1.68.0 —
@@ -33,20 +34,20 @@ netty = "4.2.22.Final"
 # pair; `:server:checkDependencyAlignment` fails on drift.
 opentelemetry-ktor = "2.34.0-alpha"
 opentelemetry-semconv = "1.45.0"
-r2dbc-postgresql = "1.1.3.RELEASE"
+r2dbc-postgresql = "1.1.4.RELEASE"
 # Bounded pooling over the plain R2DBC factory (`infra/db/Database.kt`, `.claude/docs/persistence.md`
 # "Connection pool"), ported from Lettuce; r2dbc-spi 1.0.0.RELEASE is already transitive via
 # r2dbc-postgresql.
-r2dbc-pool = "1.0.2.RELEASE"
+r2dbc-pool = "1.0.3.RELEASE"
 # Reactor alignment (ported from Lettuce): reactor-core, reactor-pool and reactor-netty legitimately
 # carry DIFFERENT version numbers, so no one-version-per-family rule fits them. The Reactor BOM IS
 # upstream's pairing table: the platform pins every io.projectreactor* module to its release train,
 # and `:server:checkDependencyAlignment` fails when any of them resolves to a version other than the
-# one this BOM declares (e.g. a transitive request above it) — r2dbc-pool 1.0.2 alone would pull
+# one this BOM declares (e.g. a transitive request above it) — r2dbc-pool 1.0.3 alone would pull
 # reactor-pool 1.0.8 (a reactor-core 3.5-era pairing, NOT the release train reactor-core actually
 # resolves to). Moving this line moves reactor-netty, so keep it in step with the `netty` pin above
 # (read reactor-netty's Netty version off its published pom).
-reactor-bom = "2026.0.0"
+reactor-bom = "2026.0.1"
 swagger-request-validator = "3.0.0"
 testcontainers = "2.0.5"
 # Matches the compose `jira-stub` image tag (docker-compose.yaml, sample-data/README.md) — the
@@ -54,7 +55,7 @@ testcontainers = "2.0.5"
 # version the compose stack does. The `-standalone` shaded artifact bundles its own Jackson/Jetty
 # under a relocated package, so it never drags a second Jackson family onto the runtime/test
 # classpath for `:server:checkDependencyAlignment` to trip over.
-wiremock = "3.13.2"
+wiremock = "3.13.3"
 # Runtime security floor (Trivy scan, 2026-09-24): scram-client is a transitive implementation
 # detail of r2dbc-postgresql (its SCRAM auth mechanism); the constraint selects the first fixed
 # release without forcing a coordinated r2dbc-postgresql upgrade.
@@ -65,10 +66,10 @@ scram = "3.4"
 # lifts every flavour to the -jre fix; server/build.gradle.kts carries the matching buildscript constraint.
 guava = "33.8.0-jre"
 
-# Jackson 2.23.0; the jackson-bom platform pins the whole com.fasterxml.jackson family to it and
+# Jackson 2.23.1; the jackson-bom platform pins the whole com.fasterxml.jackson family to it and
 # checkDependencyAlignment guards the family. (Flyway 13 itself rides Jackson 3 — a separate
 # package, coexisting; checkDependencyAlignment logs it.)
-jackson = "2.23.0"
+jackson = "2.23.1"
 # swagger-parser-v3 only (OpenAPI 3.x): the `swagger-parser` aggregator drags in the Swagger 2.0
 # converter that this test-only OpenAPI-conformance/spec-validation harness never needs.
 swagger-parser = "2.1.49"

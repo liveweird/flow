@@ -28,8 +28,8 @@ private val log = LoggerFactory.getLogger("ch.nokillswit.infra.db.LeakedSocketGu
  *
  * Reflection, because the driver keeps both handles private (`PostgresqlConnection.client`, `ReactorNettyClient.connection`).
  * If a driver upgrade renames them the guard switches itself off with one WARN at first use; `LeakedSocketGuardTest` pins
- * both the handles and the driver bug itself (when the bug test fails after an upgrade, the upstream fix landed and this
- * file can go).
+ * the handles. r2dbc-postgresql 1.1.4 (2026-12-26) fixed the leak upstream (its issue 759), which the same test pins on an
+ * unguarded connection: the guard is now a no-op and can be removed (`BACKLOG.md`).
  */
 internal class LeakedSocketClosingConnectionFactory(
     private val delegate: ConnectionFactory,

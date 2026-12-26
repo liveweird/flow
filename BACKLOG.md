@@ -49,13 +49,11 @@ Plan: `~/.claude/plans/flow-phase3-metrics.md`. The §0 amendments A1–A27 over
 
 ## Engineering follow-ups
 
-- [new] **Report the two r2dbc-postgresql 1.1.3 bugs upstream (needs the user: a public action).** Found 2026-10-23 (build-times WHY 24):
-  `ReactorNettyClient.BackendMessageSubscriber.demandMore()` checks "no buffered items" and CASes the demand in two steps, so a
-  preempted consumer re-requests 256 rows onto a nearly full buffer ("Response queue is full", reproduced with a 300 µs park); and on that
-  error `onError` completes the request sink, `handleClose()` sets `isClosed` first, so `close()` is a no-op and the socket/backend leak
-  (Flow's `LeakedSocketGuard` closes it; its `LeakedSocketGuardTest` turns red when upstream fixes the leak, and the guard can go).
-  Draft issue text: the description of PR #311. The only Flow-side cure for the overflow itself
-  (a fetch size < ~250 rows) costs a round trip per statement and is not taken.
+- [new] **Remove `LeakedSocketGuard`.** r2dbc-postgresql 1.1.4 (2026-12-26) fixed both bugs behind it (build-times WHY 24): the socket left
+  open after a broken connection (its issue 759, pinned by `LeakedSocketGuardTest` on an unguarded connection) and the "Response queue is
+  full" overflow under cursored reads (its issue 761, not re-measured here). Deletes the file, its wiring in `Database.kt`, the guard's
+  tests (keep the unguarded pin and the idle-in-transaction ones) and its `persistence.md`/`observability.md` text, and regenerates
+  `server/cds/classlist.txt`.
 - [todo] **CI duration: check the trend at every milestone.** Run `node scripts/timings/ci-times.mjs --branch master`.
   A trend jump gets an investigation, never a raised budget.
   - Last checked 2026-11-04 (1.49.0): `server` median-5 19m51s (prev-5 14m52s, a TREND +34 % flag; 30 master runs 10-30..11-01; min 10m58s,
