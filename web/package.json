@@ -18,7 +18,7 @@
     "lint:api": "spectral lint ../server/src/main/resources/openapi/documentation.yaml --ruleset spectral.flow.yaml --fail-severity=warn && spectral lint ../api-guidelines/examples/conformant.yaml --ruleset spectral.flow.yaml --fail-severity=warn"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/inter": "^6.0.1",
     "@mantine/charts": "9.9.1",
     "@mantine/core": "9.9.1",
     "@mantine/dates": "9.9.1",
